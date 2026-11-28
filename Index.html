@@ -4941,6 +4941,8 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <!-- v186: un plan puede juntar ítems de VARIAS cotizaciones (cada línea recuerda de cuál viene) -->
                 <button class="btn btn-secondary" onclick="pcomTraerCotiz()" style="padding:6px 14px;font-size:12px;" title="Agrega a este mismo plan los ítems de otra cotización. Cada línea guarda de qué cotización viene.">📄 Traer de otra cotización</button>
+                <!-- v373: vuelve a traer del inventario el costo de las líneas de BODEGA -->
+                <button class="btn btn-secondary" onclick="pcomBodActualizar()" style="padding:6px 14px;font-size:12px;" title="Trae del inventario el costo de todas las líneas cuyo proveedor es BODEGA.">🔄 Actualizar costos de bodega</button>
                 <button class="btn btn-secondary" onclick="pcomAddItem()" style="padding:6px 14px;font-size:12px;">➕ Agregar línea</button>
               </div>
             </div>
@@ -36898,6 +36900,14 @@ function pcomUpd(i, campo, valor){
      && String(valor||'').trim() && !/^BODEGA/i.test(String(valor||'').trim())){
     try{ _pcomAvisarOP(it, { aCompra:true }); }catch(_){}
   }
+  // v373: al PONER bodega se pide escoger el producto del inventario y se trae su costo; al cambiar de
+  // proveedor (entra o sale de bodega) la casilla del costo se repinta (bloqueada / libre).
+  if(campo==='proveedor' && _pcomEsBod(it) !== /^BODEGA/i.test(String(_antes||'').trim())){
+    try{
+      if(!_pcomEsBod(it)){ it.nota = _pcomBodNotaLimpia(it.nota); delete it._bodCod; }   // no debe salir en la O.C. del proveedor
+      pcomRenderItems(); if(_pcomEsBod(it)) pcomBodElegir(i);
+    }catch(_){}
+  }
 }
 function pcomRenderItems(){
   const tb = document.getElementById('pcom-items-tbody'); if(!tb||!pcom_current) return;
@@ -36915,7 +36925,7 @@ function pcomRenderItems(){
     <td><input type="text" value="${_remiEsc(it.udm).replace(/"/g,'&quot;')}" onchange="pcomUpd(${i},'udm',this.value)" style="width:52px;${inS}"></td>
     <td><input type="number" min="0" step="any" value="${_remiEsc(it.cantidad)}" onchange="pcomUpd(${i},'cantidad',this.value)" style="width:62px;${inS}"></td>
     <td><input type="text" list="pcom-prov-datalist" value="${_remiEsc(it.proveedor).replace(/"/g,'&quot;')}" onchange="pcomUpd(${i},'proveedor',this.value)" style="width:140px;${inS}"></td>
-    <td><input type="number" min="0" step="any" value="${_remiEsc(it.costo_unit)}" onchange="pcomUpd(${i},'costo_unit',this.value)" style="width:100px;${inS}"></td>
+    ${_pcomCostoCelda(it, i, inS)}
     <td id="pcom-sub-${i}" style="font-size:12px;white-space:nowrap">${_pcomMoney(sub)}</td>
     <td style="text-align:center"><input type="checkbox" id="pcom-chk-${i}" ${it.comprado?'checked':''} onchange="pcomUpd(${i},'comprado',this.checked)" title="Marcar cuando ya se le compró al proveedor" style="width:17px;height:17px;cursor:pointer;accent-color:#2eaa4a"></td>
     <td><input type="number" min="0" step="any" id="pcom-rec-${i}" value="${_remiEsc(it.recibida)}" onchange="pcomUpd(${i},'recibida',this.value)" placeholder="0" title="Cantidad que ya llegó" style="width:60px;${inS}"></td>
@@ -36929,13 +36939,228 @@ function pcomRenderItems(){
   pcomRenderOCs();
   pcomSyncCotizHeader();
   pcomRenderProgreso();
+  _pcomBodAsegurar();   // v373
+}
+// ── v373 (28-nov-2026): LAS LÍNEAS DE BODEGA TRAEN EL COSTO DEL INVENTARIO ──
+// Pedido del usuario: «en los planes de compra, que traiga el valor del inventario cuando sea de bodega».
+// Antes solo pasaba si al GENERAR el plan la línea de la OP ya tenía el producto asignado (81 de 164 líneas
+// de bodega quedaban sin el costo real). Decisiones: (1) al escribir BODEGA como proveedor se pide escoger el
+// producto del inventario y se trae su costo; (2) botón «🔄 Actualizar costos de bodega»; (3) manda el
+// inventario: la casilla del costo queda bloqueada; (4) si el producto no tiene costo, se avisa y se deja
+// escribir. El producto queda en la nota («Sale de bodega · CÓDIGO»), la misma convención que ya usa el plan
+// que nace de la OP. No se cambia el guardado ni nada de la OP.
+let pcom_inv = null, pcom_invAt = 0, _pcomBodIdx = -1;
+function _pcomEsBod(it){ return /^BODEGA/i.test(String((it && it.proveedor) || '').trim()); }
+function _pcomBodCodNota(it){
+  const m = String((it && it.nota) || '').match(/Sale de bodega\s*·\s*([A-Za-z0-9][A-Za-z0-9-]*)/i);
+  return (m && m[1].toUpperCase() !== 'SIN') ? m[1] : '';
+}
+function _pcomBodCodigo(it){ return _pcomBodCodNota(it) || String((it && it._bodCod) || ''); }
+async function _pcomBodCargar(forzar){
+  if (pcom_inv && !forzar && Date.now() - pcom_invAt < 5 * 60000) return pcom_inv;
+  const todos = [];
+  for (let off = 0; off < 20000; off += 1000) {   // PostgREST corta en 1.000
+    const r = (await absFetch('productos?select=codigo,descripcion,marca,stock_actual,costo_compra,ubicacion,activo&order=id.asc&limit=1000&offset=' + off)) || [];
+    todos.push.apply(todos, r);
+    if (r.length < 1000) break;
+  }
+  const m = {};
+  todos.forEach(p => { m[String(p.codigo || '').trim()] = p; });
+  pcom_inv = m; pcom_invAt = Date.now();
+  return m;
+}
+// Si el plan es de una OP y la línea de bodega no dice de cuál producto sale, se mira la línea de la OP.
+async function _pcomBodCodigosOP(){
+  const c = pcom_current; if (!c) return;
+  const m = String(c.cc || '').match(/^CC-(OP-\d{4}-\d+)$/); if (!m) return;
+  const ops = await absFetch('ops?numero=eq.' + encodeURIComponent(m[1]) + '&select=id,estado,factura,cotizacion_id,extra&limit=1');
+  if (!ops || !ops.length) return;
+  // Lo ya liquidado no se toca (decisión del usuario): OP cerrada, anulada, en custodia facturada, o con
+  // factura. La factura vive en la cotización (ver _opFactura): cuenta cuando TODAS sus cotizaciones la tienen.
+  const o = ops[0];
+  let cerr = ['cerrada', 'anulada', 'facturada_sin_despachar'].indexOf(o.estado) >= 0 || !!String(o.factura || '').trim();
+  if (!cerr) {
+    try {
+      const ids = opCotizIds(o);
+      if (ids.length) {
+        const cs = (await absFetch('cotizaciones?id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=id,estado,factura:extra->>factura&limit=50')) || [];
+        const fact = x => !!String((x && x.factura) || '').trim() || /^facturad/i.test(String((x && x.estado) || ''));
+        cerr = ids.every(id => fact(cs.find(x => String(x.id) === String(id))));
+      }
+    } catch (_) { cerr = true; }   // sin poder saber si está facturada, no se toca nada
+  }
+  c._bodCerrada = cerr;
+  const its = (await absFetch('op_items?op_id=eq.' + o.id + '&origen=eq.BODEGA&select=descripcion,producto_codigo&limit=1000')) || [];
+  const nz = t => String(t || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const porDesc = {};
+  its.forEach(x => { const cod = String(x.producto_codigo || '').trim(); if (cod) { const k = nz(x.descripcion); (porDesc[k] = porDesc[k] || []).push(cod); } });
+  c.items.forEach(it => {
+    if (!_pcomEsBod(it) || _pcomBodCodNota(it)) return;
+    const l = porDesc[nz(it.descripcion)];
+    if (l && new Set(l).size === 1) it._bodCod = l[0];   // solo si no hay duda de cuál es
+  });
+}
+// Lee el inventario una vez por plan abierto (solo si el plan tiene líneas de bodega) y repinta.
+function _pcomBodAsegurar(){
+  const c = pcom_current;
+  if (!c || c._bodListo || c._bodCargando || !c.items.some(_pcomEsBod)) return;
+  c._bodCargando = true;
+  Promise.all([_pcomBodCargar(false), _pcomBodCodigosOP().catch(() => {})])
+    .then(() => {
+      c._bodListo = true; c._bodCargando = false;
+      // Si la persona está escribiendo en la tabla, se espera: repintar le borraría lo que teclea.
+      const pintar = n => {
+        if (pcom_current !== c) return;
+        const a = document.activeElement, tb = document.getElementById('pcom-items-tbody');
+        if (a && tb && tb.contains(a) && n < 40) { setTimeout(() => pintar(n + 1), 1500); return; }
+        pcomRenderItems();
+      };
+      pintar(0);
+    })
+    .catch(() => { c._bodListo = true; c._bodCargando = false; });
+}
+function _pcomCostoCelda(it, i, inS){
+  const inp = extra => `<input type="number" min="0" step="any" value="${_remiEsc(it.costo_unit)}" onchange="pcomUpd(${i},'costo_unit',this.value)" ${extra || ''} style="width:100px;${inS}">`;
+  if (!_pcomEsBod(it)) return `<td>${inp()}</td>`;
+  const btn = `<button onclick="pcomBodElegir(${i})" title="Elegir o cambiar el producto de bodega del que sale esta línea" style="background:none;border:none;cursor:pointer;font-size:13px;padding:0 2px">📦</button>`;
+  const pie = t => `<div style="font-size:10px;color:var(--text-muted);white-space:normal;max-width:130px;line-height:1.25;margin-top:2px">${t}</div>`;
+  if (!pcom_inv) return `<td style="white-space:nowrap">${inp()}${btn}</td>`;
+  const cod = _pcomBodCodigo(it), p = cod ? pcom_inv[cod] : null, ci = p ? (parseFloat(p.costo_compra) || 0) : 0;
+  if (!p) return `<td style="white-space:nowrap">${inp()}${btn}${pie('⚠️ Falta elegir el producto de bodega')}</td>`;
+  if (!(ci > 0)) return `<td style="white-space:nowrap">${inp()}${btn}${pie('⚠️ ' + _remiEsc(cod) + ' sin costo en inventario: escríbelo')}</td>`;
+  // OP ya cerrada o facturada: el costo queda como se liquidó (ni se bloquea ni se invita a actualizar).
+  if (pcom_current && pcom_current._bodCerrada) return `<td style="white-space:nowrap">${inp()}${btn}${pie('📦 ' + _remiEsc(cod) + ' · OP cerrada o facturada: el costo queda como se liquidó')}</td>`;
+  // Producto que se maneja por METRO en una línea que va en otra unidad (tubos): no se pisa el costo.
+  if (_pcomBodOtraUnidad(it, p)) return `<td style="white-space:nowrap">${inp()}${btn}${pie('⚠️ ' + _remiEsc(cod) + ' va por METRO (' + _pcomMoney(ci) + '/m) y esta línea va en ' + _remiEsc(String(it.udm || 'otra unidad')) + ': revisa el costo')}</td>`;
+  const dif = Math.abs((parseFloat(it.costo_unit) || 0) - ci) > 0.5;
+  return `<td style="white-space:nowrap">${inp('readonly title="Costo del inventario (' + _remiEsc(cod).replace(/"/g, '&quot;') + '). Para cambiarlo, corrige el costo del producto en Inventario."')}${btn}`
+    + pie('🔒 ' + _remiEsc(cod) + (dif ? ' · ⚠️ inventario ' + _pcomMoney(ci) + ' — usa «Actualizar costos de bodega»' : '')) + `</td>`;
+}
+// Tubería: el inventario la lleva por METRO («· EN METROS (tubo = 6 m)»). Si la línea del plan va en tubos
+// (EA) el costo por metro no sirve: se avisa y se deja escribir (pasó en CC-OP-2026-0188: $384.000 por tubo).
+function _pcomBodOtraUnidad(it, p){
+  return !!p && /EN METROS/i.test(String(p.descripcion || '')) && !/^(M|MT|MTS|MTR|MTRS|ML|METRO|METROS)\.?$/i.test(String((it && it.udm) || '').trim());
+}
+// La nota sin el rastro de bodega (mismo filtro que usa la OP al pasar una línea a compra): conserva la desviación.
+function _pcomBodNotaLimpia(nota){
+  return String(nota || '')
+    .replace(/\s*(·\s*)?Sale de bodega(\s*·\s*(?!SIN COSTO)[A-Za-z0-9][A-Za-z0-9-]*)?(\s*·\s*SIN COSTO EN INVENTARIO)?/i, '')
+    .replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+}
+// Deja en la línea el producto y su costo. La desviación técnica de la nota se conserva.
+function _pcomBodPoner(it, cod, p){
+  const ci = parseFloat(p.costo_compra) || 0;
+  const resto = _pcomBodNotaLimpia(it.nota);
+  it.nota = [resto, 'Sale de bodega · ' + cod + (ci > 0 ? '' : ' · SIN COSTO EN INVENTARIO')].filter(Boolean).join(' · ');
+  if (ci > 0 && !_pcomBodOtraUnidad(it, p)) it.costo_unit = ci;      // manda el inventario (misma unidad)
+  it._bodCod = cod;
+}
+function pcomBodCerrar(){ const m = document.getElementById('pcom-bod-modal'); if (m) m.style.display = 'none'; _pcomBodIdx = -1; }
+async function pcomBodElegir(i){
+  if (!pcomCanUse() || !pcom_current || !pcom_current.items[i]) return;
+  _pcomBodIdx = i;
+  let m = document.getElementById('pcom-bod-modal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'pcom-bod-modal';
+    m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9000;align-items:center;justify-content:center;padding:20px;';
+    m.innerHTML = '<div style="background:var(--card-bg,#0f1d33);border:1px solid rgba(255,255,255,.12);border-radius:14px;max-width:860px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:20px;">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><h3 style="margin:0;font-family:\'Montserrat\',sans-serif;color:#fff;">📦 ¿De cuál producto de bodega sale?</h3>'
+      + '<button onclick="pcomBodCerrar()" style="background:none;border:none;color:var(--text-muted);font-size:22px;cursor:pointer">×</button></div>'
+      + '<div id="pcom-bod-linea" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></div>'
+      + '<input type="text" id="pcom-bod-q" oninput="pcomBodBuscar()" placeholder="Buscar por código, descripción o marca…" style="padding:9px 12px;background:rgba(15,43,91,.5);border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px;margin-bottom:10px;">'
+      + '<div id="pcom-bod-lista" style="overflow-y:auto;flex:1;max-height:400px;border:1px solid rgba(255,255,255,.08);border-radius:8px;"></div>'
+      + '<div style="display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;"><div style="font-size:11px;color:var(--text-muted);">Si el producto tiene costo en el inventario, la línea lo toma.</div>'
+      + '<button class="btn btn-ghost" onclick="pcomBodCerrar()" style="width:auto;padding:8px 16px;">Dejar sin producto por ahora</button></div></div>';
+    document.body.appendChild(m);
+  }
+  const it = pcom_current.items[i];
+  document.getElementById('pcom-bod-linea').textContent = 'Línea ' + (i + 1) + ': ' + String(it.descripcion || '(sin descripción)') + (it.cantidad !== '' && it.cantidad != null ? ' · cantidad ' + it.cantidad + ' ' + (it.udm || '') : '');
+  document.getElementById('pcom-bod-q').value = '';
+  const lista = document.getElementById('pcom-bod-lista');
+  lista.innerHTML = '<div style="padding:18px;color:var(--text-muted);font-size:13px;">⏳ Leyendo inventario…</div>';
+  m.style.display = 'flex';
+  try { await _pcomBodCargar(false); }
+  catch (e) { lista.innerHTML = '<div style="padding:18px;color:var(--text-muted);font-size:13px;">❌ No se pudo leer el inventario (' + _remiEsc((e && e.message) || e) + ').</div>'; return; }
+  if (_pcomBodIdx === i) pcomBodBuscar();
+}
+function pcomBodBuscar(){
+  const lista = document.getElementById('pcom-bod-lista'); if (!lista || !pcom_inv || !pcom_current) return;
+  const it = pcom_current.items[_pcomBodIdx]; if (!it) return;
+  const nz = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const q = nz((document.getElementById('pcom-bod-q') || {}).value).trim();
+  const prods = Object.keys(pcom_inv).map(k => pcom_inv[k]).filter(p => p.activo !== false);
+  let res;
+  if (q) {
+    const pal = q.split(/\s+/).filter(Boolean);
+    res = prods.filter(p => { const t = nz(p.codigo + ' ' + p.descripcion + ' ' + (p.marca || '')); return pal.every(w => t.indexOf(w) >= 0); });
+  } else {
+    // sin búsqueda: los que más se parecen a la descripción de la línea
+    const pal = nz(it.descripcion).split(/[^A-Z0-9/]+/).filter(w => w.length >= 2 || /^[0-9]/.test(w));
+    res = prods.map(p => { const t = ' ' + nz(p.descripcion).replace(/[^A-Z0-9/]+/g, ' ') + ' '; let n = 0; pal.forEach(w => { if (t.indexOf(' ' + w + ' ') >= 0) n++; }); return { p: p, n: n }; })
+      .filter(x => x.n >= 2).sort((a, b) => b.n - a.n || ((+b.p.stock_actual || 0) > 0) - ((+a.p.stock_actual || 0) > 0)).map(x => x.p);
+  }
+  const actual = _pcomBodCodigo(it);
+  // El costo de TODO el catálogo solo lo ve quien ya lo ve en Inventario (andrea, alberto). Los demás eligen
+  // el producto sin ver costos; el de la línea elegida sí llega al plan, donde ya lo veían.
+  const verCosto = (typeof abs_showCosto === 'function') && abs_showCosto();
+  const td = 'padding:7px 10px;border-bottom:1px solid rgba(128,128,128,.18);font-size:12px;';
+  const esc = t => _remiEsc(t).replace(/"/g, '&quot;');
+  lista.innerHTML = res.length
+    ? '<table style="width:100%;border-collapse:collapse;"><tbody>' + res.slice(0, 60).map(p => {
+        const ci = parseFloat(p.costo_compra) || 0;
+        return '<tr' + (String(p.codigo) === actual ? ' style="background:rgba(46,170,74,.12)"' : '') + '><td style="' + td + 'white-space:nowrap;font-weight:700;">' + esc(p.codigo) + '</td>'
+          + '<td style="' + td + '">' + esc(p.descripcion) + '<div style="font-size:10.5px;color:var(--text-muted);">' + esc(p.marca || 'sin marca') + (p.ubicacion ? ' · ' + esc(String(p.ubicacion).substring(0, 50)) : '') + '</div></td>'
+          + '<td style="' + td + 'white-space:nowrap;text-align:right;">stock ' + (+p.stock_actual || 0) + '</td>'
+          + (verCosto ? '<td style="' + td + 'white-space:nowrap;text-align:right;">' + (ci > 0 ? _pcomMoney(ci) : '<span style="color:var(--gold)">sin costo</span>') + '</td>' : '')
+          + '<td style="' + td + 'white-space:nowrap;"><button class="btn btn-secondary" data-c="' + esc(p.codigo) + '" onclick="pcomBodTomar(this.dataset.c)" style="width:auto;padding:5px 12px;font-size:11px;">Elegir</button></td></tr>';
+      }).join('') + '</tbody></table>' + (res.length > 60 ? '<div style="padding:8px 12px;font-size:11px;color:var(--text-muted);">Hay ' + res.length + ' resultados: escribe más para afinar.</div>' : '')
+    : '<div style="padding:18px;color:var(--text-muted);font-size:13px;">' + (q ? 'Ningún producto coincide con esa búsqueda.' : 'No encontré productos parecidos: búscalo por código o descripción.') + '</div>';
+}
+function pcomBodTomar(cod){
+  const c = pcom_current, it = c && c.items[_pcomBodIdx], p = pcom_inv && pcom_inv[cod];
+  if (!it || !p) return;
+  _pcomBodPoner(it, cod, p);
+  c._bodListo = true;
+  const ci = parseFloat(p.costo_compra) || 0;
+  pcomBodCerrar();
+  pcomRenderItems();
+  showToast(_pcomBodOtraUnidad(it, p) ? '⚠️ ' + cod + ' se maneja por METRO y esta línea va en ' + (it.udm || 'otra unidad') + ': el costo NO se cambió, revísalo y guarda el plan.'
+          : ci > 0 ? '📦 ' + cod + ': costo de inventario ' + _pcomMoney(ci) + '. Guarda el plan para que quede.'
+                   : '⚠️ ' + cod + ' no tiene costo en el inventario: escríbelo en la línea y guarda el plan.', (ci > 0 && !_pcomBodOtraUnidad(it, p)) ? 'success' : 'error', { durationMs: 8000 });
+}
+async function pcomBodActualizar(){
+  if (!pcomCanUse()) return showToast('No tienes permiso', 'error');
+  const c = pcom_current; if (!c) return;
+  const bod = c.items.filter(_pcomEsBod);
+  if (!bod.length) return showToast('Este plan no tiene líneas con proveedor BODEGA', 'info');
+  showToast('Leyendo inventario…', 'info');
+  try { await _pcomBodCargar(true); await _pcomBodCodigosOP(); }
+  catch (e) { return showToast('No se pudo leer el inventario: ' + ((e && e.message) || e), 'error'); }
+  if (pcom_current !== c) return;
+  if (c._bodCerrada) return showToast('La OP de este plan ya está cerrada o facturada: los costos quedan como se liquidaron. No se actualizó nada.', 'info', { durationMs: 9000 });
+  let cambiadas = 0, iguales = 0, sinProd = 0, sinCosto = 0, otraUnd = 0;
+  bod.forEach(it => {
+    const cod = _pcomBodCodigo(it), p = cod ? pcom_inv[cod] : null;
+    if (!p) { sinProd++; return; }
+    const ci = parseFloat(p.costo_compra) || 0, antes = parseFloat(it.costo_unit);
+    _pcomBodPoner(it, cod, p);
+    if (!(ci > 0)) { sinCosto++; return; }
+    if (_pcomBodOtraUnidad(it, p)) { otraUnd++; return; }
+    if (isNaN(antes) || Math.abs(antes - ci) > 0.5) cambiadas++; else iguales++;
+  });
+  c._bodListo = true;
+  pcomRenderItems();
+  showToast('🔄 Bodega: ' + cambiadas + ' línea(s) actualizadas con el costo del inventario' + (iguales ? ' · ' + iguales + ' ya estaban bien' : '')
+    + (sinProd ? ' · ⚠️ ' + sinProd + ' sin producto elegido (usa 📦)' : '') + (sinCosto ? ' · ⚠️ ' + sinCosto + ' con producto sin costo en inventario' : '')
+    + (otraUnd ? ' · ⚠️ ' + otraUnd + ' de tubería por metro en una línea de otra unidad (revisa el costo a mano)' : '')
+    + (cambiadas ? '. Guarda el plan para que quede.' : ''), (sinProd || sinCosto || otraUnd) ? 'error' : 'success', { durationMs: 11000 });
 }
 function pcomAddItem(){ if(!pcom_current)return; pcom_current.items.push(_pcomLineaVacia()); pcomRenderItems(); }
 function pcomDelItem(i){ if(!pcom_current)return; pcom_current.items.splice(i,1); pcomRenderItems(); }
 function pcomDividir(i){
   if(!pcom_current)return;
   const it = pcom_current.items[i]; if(!it) return;
-  pcom_current.items.splice(i+1, 0, { descripcion:it.descripcion, udm:it.udm, cantidad:'', nota:it.nota||'', proveedor:'', costo_unit:'', pago:'PENDIENTE', sin_oc:false, comprado:false, recibida:'', cotizacion:it.cotizacion||'' });
+  pcom_current.items.splice(i+1, 0, { descripcion:it.descripcion, udm:it.udm, cantidad:'', nota:_pcomBodNotaLimpia(it.nota), proveedor:'', costo_unit:'', pago:'PENDIENTE', sin_oc:false, comprado:false, recibida:'', cotizacion:it.cotizacion||'' });
   pcomRenderItems();
   showToast('Línea dividida: pon la cantidad y el proveedor de la nueva parte (y baja la cantidad de la original)','info');
 }
