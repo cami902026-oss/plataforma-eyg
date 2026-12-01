@@ -18448,10 +18448,9 @@ function _utilBuild(){
 async function utilEnsureProductos(){
   if (_utilProds.length) { utilFillProductos(); return; }
   try {
-    const r = await fetch(UTIL_SB_URL + '/productos?select=codigo,descripcion,costo_compra,proveedor,marca,stock_actual&activo=eq.true&order=descripcion', {
-      headers: { apikey: UTIL_SB_KEY, Authorization: 'Bearer ' + UTIL_SB_KEY }
-    });
-    if (r.ok) { _utilProds = await r.json() || []; utilFillProductos(); }
+    // v374: paginado (antes se cortaba en 1.000 productos)
+    _utilProds = (await absFetchTodo('productos?select=codigo,descripcion,costo_compra,proveedor,marca,stock_actual&activo=eq.true&order=descripcion,id')) || [];
+    utilFillProductos();
   } catch(_){}
 }
 function _utilProductos(){
@@ -18687,11 +18686,8 @@ function fleteQuitarDeItems(){
    ============================================================================ */
 async function invUsarAbastecimiento(){
   try {
-    const r = await fetch(UTIL_SB_URL + '/productos?select=*&activo=eq.true&order=descripcion', {
-      headers: { apikey: UTIL_SB_KEY, Authorization: 'Bearer ' + UTIL_SB_KEY }
-    });
-    if (!r.ok) return;
-    const prods = await r.json();
+    // v374: paginado (antes se cortaba en 1.000 productos)
+    const prods = await absFetchTodo('productos?select=*&activo=eq.true&order=descripcion,id');
     if (!Array.isArray(prods) || !prods.length) return;
     window.INV = prods.map((p,i) => ({
       'ITEM': String(i+1),
@@ -25888,6 +25884,19 @@ async function absFetch(endpoint, opts={}) {
   const _txt = await res.text();        // POST/PATCH pueden devolver 201 con cuerpo vacío
   return _txt ? JSON.parse(_txt) : null; // evitar que res.json() truene con body vacío
 }
+// v374 (1-dic-2026): PostgREST corta en 1.000 filas aunque se le pida más. Con 1.156
+// productos activos, todo lo que iba después de «TRAJES TYVEK» (tubería, uniones,
+// válvulas…) no cargaba en Abastecimiento ni se podía buscar. Lee TODO de a 1.000.
+// El endpoint debe traer un orden estable (terminado en id) para no saltar filas.
+async function absFetchTodo(endpoint) {
+  const out = []; const sep = endpoint.indexOf('?') >= 0 ? '&' : '?';
+  for (let off = 0; off < 100000; off += 1000) {
+    const b = (await absFetch(endpoint + sep + 'limit=1000&offset=' + off)) || [];
+    out.push.apply(out, b);
+    if (b.length < 1000) break;
+  }
+  return out;
+}
 
 function abs_canEntrada(){ return currentUser && ['andrea','alberto'].includes(currentUser.email); }
 function abs_canSalida(){  return currentUser && ['andrea','alberto','yesid'].includes(currentUser.email); }
@@ -25987,14 +25996,14 @@ async function absCargar() {
     showToast('Cargando inventario...','info');
     const [fams,prods,kard] = await Promise.all([
       absFetch('familias?order=nombre'),
-      absFetch('productos?order=descripcion&activo=eq.true'),
+      absFetchTodo('productos?order=descripcion,id&activo=eq.true'),   // v374: todo, no solo 1.000
       // v189: el tope de 600 ya rozaba el total de movimientos (599). Con 600 el
       // informe de rotación habría empezado a perder historial en silencio.
-      absFetch('kardex?order=fecha.desc,hora.desc&limit=20000')
+      absFetchTodo('kardex?order=fecha.desc,hora.desc,id.desc')   // v374: el limit=20000 igual cortaba en 1.000
     ]);
     abs_familias=fams||[]; abs_productos=prods||[]; abs_kardex=kard||[];
     // Archivados: solo para Rotación. Si falla, no estorba el resto del módulo.
-    try{ abs_prod_archivados = (await absFetch('productos?order=descripcion&activo=eq.false')) || []; }
+    try{ abs_prod_archivados = (await absFetchTodo('productos?order=descripcion,id&activo=eq.false')) || []; }
     catch(_){ abs_prod_archivados = []; }
     abs_loaded=true;
     absRenderFamiliaFilter(); absRenderStock(); absRenderKardex();
@@ -32634,7 +32643,7 @@ async function opLigarConfirmar() {
   if (sinRecibir.length) {
     let maestro = [];
     try {
-      maestro = (await absFetch('productos?select=codigo,descripcion,stock_actual,entradas,salidas,costo_compra&limit=3000')) || [];
+      maestro = (await absFetchTodo('productos?select=codigo,descripcion,stock_actual,entradas,salidas,costo_compra&order=id')) || [];
     } catch (e) {
       if (av) av.innerHTML = '<div class="op-ligar-err">No se pudo leer el inventario ('
         + opEsc(e && e.message || e) + '). No se liga: intenta de nuevo.</div>';
@@ -33983,7 +33992,7 @@ function _opSeq(a, b) {                       // parecido de texto, sin librerí
 // puede costar 40 consultas.
 async function _opStockIndice(forzar) {
   if (_opStockIdx && !forzar && (Date.now() - _opStockAt) < 600000) return _opStockIdx;
-  const prods = (await absFetch('productos?activo=not.eq.false&select=codigo,descripcion,stock_actual&limit=2000')) || [];
+  const prods = (await absFetchTodo('productos?activo=not.eq.false&select=codigo,descripcion,stock_actual&order=id')) || [];
   _opStockIdx = prods.map(p => {
     const n = _opNums(p.descripcion);
     return { p: p, tipo: _opTipo(p.descripcion), va: _opVariante(p.descripcion),
@@ -38494,7 +38503,7 @@ function _absNumCodigo(c) {
 let _absCodigosTodos = null;
 async function _absCargarCodigos() {
   try {
-    const r = await absFetch('productos?select=codigo,familia_id');
+    const r = await absFetchTodo('productos?select=codigo,familia_id&order=id');
     if (Array.isArray(r)) _absCodigosTodos = r;
   } catch(_) { _absCodigosTodos = null; }
   return _absCodigosTodos || abs_productos;
