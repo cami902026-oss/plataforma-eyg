@@ -35733,6 +35733,9 @@ let pcom_pagos = [], pcom_entregas = [], pcom_pagosCC = null;   // pagos/entrega
 //  · cotizacion por línea: un plan puede traer ítems de varias cotizaciones (la columna ya existía en la tabla).
 // Si la base todavía no tiene las columnas, la plataforma NO se rompe: avisa y guarda lo demás igual.
 let pcom_hasCheck = null;      // null = sin averiguar, true/false = la base tiene (o no) comprado/recibida
+// v375 — plan logístico por ítem (ver pcomLogAbrir): columna jsonb `logistica` en plan_compras.
+let pcom_hasLog = null;        // null = sin averiguar, true/false = la base tiene (o no) `logistica`
+let _pcomLogIdx = -1, _pcomLogFilas = [];
 let pcom_cotizModo = 'nuevo';  // 'nuevo' = crear plan desde cotización · 'agregar' = traer a un plan abierto
 
 function _pcomNum(v){ return (v===''||v==null)?0:(parseFloat(v)||0); }
@@ -35813,6 +35816,11 @@ async function pcomCargar(){
     if(pcom_hasCheck===null){
       try{ await absFetch('plan_compras?select=id,comprado,recibida&limit=1'); pcom_hasCheck=true; }
       catch(_){ pcom_hasCheck=false; console.warn('[pcom] faltan columnas comprado/recibida en plan_compras'); }
+    }
+    // v375: ¿la base ya tiene la columna del plan logístico por ítem?
+    if(pcom_hasLog!==true){
+      try{ await absFetch('plan_compras?select=id,logistica&limit=1'); pcom_hasLog=true; }
+      catch(eL){ if(/logistica|PGRST204|42703|column/i.test(String((eL&&eL.message)||eL))) pcom_hasLog=false; }
     }
     const dl = document.getElementById('pcom-prov-datalist');
     if(dl){
@@ -36158,7 +36166,8 @@ async function pcomAbrir(cc){
     items: its.slice().sort((a,b)=>(a.item||0)-(b.item||0)).map(r=>({
       descripcion:r.descripcion||'', udm:r.udm||'', cantidad:(r.cantidad==null?'':r.cantidad), nota:r.nota||'',
       proveedor:r.proveedor||'', costo_unit:(r.costo_unit==null?'':r.costo_unit), pago:r.pago||'PENDIENTE', sin_oc:!!r.sin_oc,
-      comprado:!!r.comprado, recibida:(r.recibida==null?'':r.recibida), cotizacion:r.cotizacion||h.cotizacion||''
+      comprado:!!r.comprado, recibida:(r.recibida==null?'':r.recibida), cotizacion:r.cotizacion||h.cotizacion||'',
+      logistica:_pcomLogNorm(r.logistica)   // v375
     })) };
   pcomAbrirEditor('Plan de compras — '+cc);
 }
@@ -36940,6 +36949,7 @@ function pcomRenderItems(){
     <td><input type="number" min="0" step="any" id="pcom-rec-${i}" value="${_remiEsc(it.recibida)}" onchange="pcomUpd(${i},'recibida',this.value)" placeholder="0" title="Cantidad que ya llegó" style="width:60px;${inS}"></td>
     <td id="pcom-est-${i}"><span style="font-size:11px;font-weight:700;color:${e.col}">${e.txt}</span></td>
     <td style="white-space:nowrap">
+      ${_pcomLogBoton(it, i)}
       <button onclick="pcomDividir(${i})" title="Dividir línea en otro proveedor" style="background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px">✂️</button>
       <button onclick="pcomDelItem(${i})" title="Quitar" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px">×</button>
     </td>
@@ -37393,6 +37403,11 @@ async function pcomGuardar(silencioso){
         r.recibida = (it.recibida===''||it.recibida==null) ? null : parseFloat(it.recibida);
       });
     }
+    // v375 — plan logístico por ítem. Solo se envía si la base tiene la columna (o si la línea ya
+    // trae datos, que solo pueden haber venido de esa columna): así nunca se pierde al re-guardar.
+    if(pcom_hasLog===true || items.some(it=>_pcomLogNorm(it.logistica).length)){
+      rows.forEach((r,ix)=>{ const l = _pcomLogNorm(items[ix].logistica); r.logistica = l.length ? l : null; });
+    }
     // 30-sep-2026 · CC-OP-2026-0107 — FRENO ANTES DE REEMPLAZAR.
     // Un guardado desde una pantalla con una copia incompleta dejó el plan con 20
     // de sus 42 materiales, cada uno repetido, y sin ninguna marca de «comprado»
@@ -37443,6 +37458,15 @@ async function pcomGuardar(silencioso){
       nuevasPC = await absFetch('plan_compras',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(rows)});
     }catch(errCols){
       const _m = String((errCols&&errCols.message)||errCols);
+      const _pcomLogFallo = /logistica/i.test(_m) && rows.some(r=>'logistica' in r);
+      if(_pcomLogFallo){
+        // v375: la base (o su caché de esquema) todavía no tiene la columna del plan logístico.
+        // Se guarda el plan SIN ella y se avisa; el check de compra no se toca.
+        pcom_hasLog = false;
+        rows.forEach(r=>{ delete r.logistica; });
+        nuevasPC = await absFetch('plan_compras',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(rows)});
+        showToast('Plan guardado, pero la sede y el N° de pedido (🚚) NO se guardaron: el plan logístico por ítem aún no está activado en la base de datos.','error',{durationMs:12000});
+      } else
       if(pcom_hasCheck!==false && /comprado|recibida|PGRST204|column/i.test(_m)){
         pcom_hasCheck = false;
         rows.forEach(r=>{ delete r.comprado; delete r.recibida; });
@@ -37864,31 +37888,193 @@ function pcomExcel(){
   setTimeout(()=>URL.revokeObjectURL(url), 2000);
   showToast('Excel del plan descargado','success');
 }
+// ── v375 (3-dic-2026): PLAN LOGÍSTICO POR ÍTEM ──────────────────────────────
+// Pedido de la usuaria: en el plan de compras, poner por cada ítem la SEDE del proveedor donde
+// se recoge (CODIFER tiene varias; se escribe libre) y el N° DE PEDIDO que da el proveedor (con
+// ese número se reclama), repartiendo cantidades si un ítem sale de varias sedes o pedidos.
+// Se guarda en la MISMA línea del plan (columna jsonb `logistica` = [{cant,sede,pedido}]): no se
+// parten líneas, así no se tocan los frenos de duplicados, las O.C. ni el cruce con la OP.
+// Llenan Andrea y Alexandra; los demás solo consultan. Si la base aún no tiene la columna, el
+// botón avisa y el resto del plan sigue igual. El botón «🚚 Plan Logístico» de abajo imprime la
+// orden de recogida agrupada por proveedor y sede, con el N° de pedido.
+function pcomLogPuede(){ return !!currentUser && ['andrea','alexandra'].indexOf(String(currentUser.email||'').toLowerCase()) >= 0; }
+function _pcomLogAttr(t){ return _remiEsc(t).replace(/"/g,'&quot;'); }
+function _pcomLogNorm(v){
+  if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(_){ v = null; } }
+  if(!Array.isArray(v)) return [];
+  return v.map(x=>({
+    cant: (x && x.cant!=null && x.cant!=='' && !isNaN(parseFloat(x.cant))) ? parseFloat(x.cant) : '',
+    sede: String((x&&x.sede)||'').trim(), pedido: String((x&&x.pedido)||'').trim()
+  })).filter(x=>x.sede||x.pedido);
+}
+function _pcomLogBoton(it, i){
+  const l = _pcomLogNorm(it.logistica);
+  const pasa = l.length && _pcomNum(it.cantidad) > 0 && l.reduce((a,x)=>a+_pcomNum(x.cant),0) > _pcomNum(it.cantidad) + 1e-9;
+  const tit = l.length
+    ? (pasa ? '⚠️ El reparto supera la cantidad de la línea: revísalo. ' : '') + 'Plan logístico: ' + l.map(x=>(x.cant!==''?x.cant+' · ':'') + (x.sede||'sede por definir') + (x.pedido?' · pedido '+x.pedido:'')).join('  |  ')
+    : 'Plan logístico: sede del proveedor y N° de pedido de este ítem';
+  return `<button onclick="pcomLogAbrir(${i})" title="${_pcomLogAttr(tit)}" style="background:none;border:none;cursor:pointer;font-size:13px;${l.length?'':'opacity:.4;'}">🚚${l.length?'<sup style="color:'+(pasa?'#fbbf24':'#68d391')+';font-weight:800;font-size:9px">'+(pasa?'⚠':l.length)+'</sup>':''}</button>`;
+}
+// Sedes ya escritas para ese proveedor en cualquier plan: se ofrecen como sugerencia.
+function _pcomLogSedes(prov){
+  const p = String(prov||'').trim().toUpperCase(); const set = {};
+  if(!p) return [];
+  const ver = r => { if(String((r&&r.proveedor)||'').trim().toUpperCase() !== p) return;
+    _pcomLogNorm(r.logistica).forEach(x=>{ if(x.sede) set[x.sede.toUpperCase()] = x.sede; }); };
+  (pcom_rows||[]).forEach(ver); ((pcom_current&&pcom_current.items)||[]).forEach(ver);
+  return Object.keys(set).sort().map(k=>set[k]);
+}
+function pcomLogAbrir(i){
+  if(!pcom_current || !pcom_current.items[i]) return;
+  const it = pcom_current.items[i];
+  if(pcom_hasLog!==true && !_pcomLogNorm(it.logistica).length)
+    return showToast(pcom_hasLog===false
+      ? 'El plan logístico por ítem todavía no está activado en la base de datos (falta crear la columna «logistica»). Avísale a Andrea.'
+      : 'No se pudo confirmar si el plan logístico está activado (falla de conexión). Vuelve a entrar al Plan de compras e intenta de nuevo.','error',{durationMs:10000});
+  if(!String(it.descripcion||'').trim()) return showToast('Primero escribe la descripción de la línea','error');
+  _pcomLogIdx = i;
+  _pcomLogFilas = _pcomLogNorm(it.logistica);
+  if(!_pcomLogFilas.length) _pcomLogFilas = [{ cant:(it.cantidad===''||it.cantidad==null)?'':it.cantidad, sede:'', pedido:'' }];
+  let m = document.getElementById('pcom-log-modal');
+  if(!m){
+    m = document.createElement('div'); m.id = 'pcom-log-modal';
+    m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9000;align-items:center;justify-content:center;padding:20px;';
+    document.body.appendChild(m);
+  }
+  _pcomLogPintar();
+  m.style.display = 'flex';
+}
+function _pcomLogPintar(){
+  const m = document.getElementById('pcom-log-modal'); const it = pcom_current && pcom_current.items[_pcomLogIdx];
+  if(!m || !it) return;
+  const puede = pcomLogPuede(); const dis = puede ? '' : 'disabled';
+  const inS = 'padding:7px;background:rgba(15,43,91,.5);border:1px solid var(--border);border-radius:6px;color:#fff;font-size:13px;width:100%;box-sizing:border-box';
+  const prov = String(it.proveedor||'').trim();
+  const otras = pcom_current.items.filter((o,k)=> k!==_pcomLogIdx && prov && String(o.proveedor||'').trim().toUpperCase()===prov.toUpperCase()
+      && String(o.descripcion||'').trim() && !_pcomLogNorm(o.logistica).length).length;
+  const th = 'text-align:left;padding:4px 6px;color:var(--text-muted);font-size:10px;text-transform:uppercase;';
+  m.innerHTML = `<div style="background:var(--card-bg,#0f1d33);border:1px solid rgba(255,255,255,.12);border-radius:14px;max-width:740px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <h3 style="margin:0;font-family:'Montserrat',sans-serif;color:#fff;">🚚 Plan logístico del ítem</h3>
+      <button onclick="pcomLogCerrar()" style="background:none;border:none;color:var(--text-muted);font-size:22px;cursor:pointer">×</button>
+    </div>
+    <div style="font-size:13px;color:#fff;font-weight:600;">${_remiEsc(it.descripcion)}</div>
+    <div style="font-size:12px;color:var(--text-muted);margin:3px 0 12px;">Proveedor: <b>${_remiEsc(prov)||'sin proveedor'}</b> · Cantidad del ítem: <b>${_remiEsc(it.cantidad)||'—'} ${_remiEsc(it.udm)}</b></div>
+    <datalist id="pcom-log-sedes">${_pcomLogSedes(prov).map(x=>'<option value="'+_pcomLogAttr(x)+'">').join('')}</datalist>
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr><th style="${th}width:95px">Cantidad</th><th style="${th}">Sede del proveedor (dónde se recoge)</th><th style="${th}width:190px">N° de pedido del proveedor</th><th style="width:30px"></th></tr></thead>
+      <tbody>${_pcomLogFilas.map((f,k)=>`<tr>
+        <td style="padding:3px 4px"><input type="number" min="0" step="any" ${dis} value="${_pcomLogAttr(f.cant)}" oninput="_pcomLogSet(${k},'cant',this.value)" style="${inS}"></td>
+        <td style="padding:3px 4px"><input type="text" list="pcom-log-sedes" ${dis} value="${_pcomLogAttr(f.sede)}" oninput="_pcomLogSet(${k},'sede',this.value)" placeholder="Ej: CODIFER Zona Industrial" style="${inS}"></td>
+        <td style="padding:3px 4px"><input type="text" ${dis} value="${_pcomLogAttr(f.pedido)}" oninput="_pcomLogSet(${k},'pedido',this.value)" placeholder="Con el que se reclama" style="${inS}"></td>
+        <td style="text-align:center">${puede?`<button onclick="pcomLogQuitar(${k})" title="Quitar este reparto" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px">×</button>`:''}</td>
+      </tr>`).join('')}</tbody>
+    </table>
+    ${puede?`<button onclick="pcomLogAgregar()" style="margin-top:8px;background:none;border:1px dashed rgba(232,160,32,.6);color:var(--gold);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;">➕ Repartir en otra sede / otro pedido</button>`:''}
+    <div id="pcom-log-suma" style="font-size:12px;margin-top:10px;font-weight:600;"></div>
+    ${(puede && otras>0)?`<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--text-muted);margin-top:10px;cursor:pointer;"><input type="checkbox" id="pcom-log-todas" style="margin-top:2px;accent-color:#2eaa4a"> <span>Poner esta misma sede y pedido a las otras <b>${otras}</b> línea(s) de ${_remiEsc(prov)} de este plan que aún no tienen (aplica cuando hay una sola sede).</span></label>`:''}
+    ${puede?'':'<div style="font-size:12px;color:#fbbf24;margin-top:10px;">Solo consulta: la sede y el pedido los llenan Andrea y Alexandra.</div>'}
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-ghost" onclick="pcomLogCerrar()" style="width:auto;">${puede?'Cancelar':'Cerrar'}</button>
+      ${puede?'<button class="btn btn-primary" onclick="pcomLogAceptar()" style="width:auto;min-width:130px;">Aceptar</button>':''}
+    </div>
+  </div>`;
+  _pcomLogSuma();
+}
+function _pcomLogSet(k, campo, val){ if(!_pcomLogFilas[k]) return; _pcomLogFilas[k][campo] = val; if(campo==='cant') _pcomLogSuma(); }
+function _pcomLogSuma(){
+  const el = document.getElementById('pcom-log-suma'); const it = pcom_current && pcom_current.items[_pcomLogIdx];
+  if(!el || !it) return;
+  const tot = _pcomNum(it.cantidad), rep = _pcomLogFilas.reduce((a,f)=>a+_pcomNum(f.cant),0);
+  const dif = +(tot-rep).toFixed(4);
+  el.innerHTML = 'Repartido <b>'+(+rep.toFixed(4))+'</b> de <b>'+tot+'</b> '+_remiEsc(it.udm)
+    + (dif===0 ? ' ✅' : (dif>0 ? ' · ⚠️ faltan '+dif+' por asignar (saldrán como «sede por definir»)' : ' · ⚠️ sobran '+(-dif)));
+  el.style.color = dif===0 ? '#68d391' : '#fbbf24';
+}
+function pcomLogAgregar(){
+  const it = pcom_current && pcom_current.items[_pcomLogIdx]; if(!it || !pcomLogPuede()) return;
+  const falta = +(_pcomNum(it.cantidad) - _pcomLogFilas.reduce((a,f)=>a+_pcomNum(f.cant),0)).toFixed(4);
+  _pcomLogFilas.push({ cant: falta>0 ? falta : '', sede:'', pedido:'' });
+  _pcomLogPintar();
+}
+function pcomLogQuitar(k){
+  if(!pcomLogPuede()) return;
+  _pcomLogFilas.splice(k,1);
+  if(!_pcomLogFilas.length) _pcomLogFilas.push({ cant:'', sede:'', pedido:'' });
+  _pcomLogPintar();
+}
+function pcomLogCerrar(){ const m = document.getElementById('pcom-log-modal'); if(m) m.style.display = 'none'; _pcomLogIdx = -1; _pcomLogFilas = []; }
+function pcomLogAceptar(){
+  const idx = _pcomLogIdx; const it = pcom_current && pcom_current.items[idx];
+  if(!it || !pcomLogPuede()) return pcomLogCerrar();
+  const filas = _pcomLogNorm(_pcomLogFilas);
+  const tot = _pcomNum(it.cantidad);
+  if(filas.length===1 && filas[0].cant==='' && tot>0) filas[0].cant = tot;     // una sola sede sin cantidad = todo el ítem
+  const rep = filas.reduce((a,f)=>a+_pcomNum(f.cant),0);
+  if(tot>0 && rep > tot+1e-9) return showToast('El reparto ('+(+rep.toFixed(4))+') supera la cantidad del ítem ('+tot+'). Corrige las cantidades.','error');
+  if(filas.length>1 && filas.some(f=>f.cant==='')) return showToast('Cuando repartes en varias sedes o pedidos, cada fila necesita su cantidad.','error');
+  const chk = document.getElementById('pcom-log-todas'); const aTodas = !!(chk && chk.checked);
+  it.logistica = filas;
+  let n = 0;
+  if(aTodas && filas.length===1){
+    const prov = String(it.proveedor||'').trim().toUpperCase();
+    pcom_current.items.forEach((o,k)=>{
+      if(k===idx || !prov || String(o.proveedor||'').trim().toUpperCase()!==prov) return;
+      if(!String(o.descripcion||'').trim() || _pcomLogNorm(o.logistica).length) return;
+      const c = _pcomNum(o.cantidad);
+      o.logistica = [{ cant: c>0 ? c : '', sede: filas[0].sede, pedido: filas[0].pedido }]; n++;
+    });
+  }
+  pcomLogCerrar();
+  pcomRenderItems();
+  showToast('🚚 Plan logístico del ítem listo' + (n ? ' (y de '+n+' línea(s) más del mismo proveedor)' : '')
+    + ((aTodas && filas.length!==1) ? ' · no se copió a las otras líneas porque este ítem va repartido' : '') + '. Usa 💾 Guardar plan para que quede.','info',{durationMs:7000});
+}
+
 // Impresión Plan Logístico — clon del formato Excel (sin precios)
+// v375: agrupa por proveedor Y sede, e imprime el N° de pedido del proveedor de cada ítem
+// (lo que se llena con el 🚚 de cada línea). Lo que no tenga sede sale como antes, en un
+// bloque del proveedor con la línea de sede para escribir a mano.
 function pcomLogistico(){
   if(!pcom_current) return; pcomSyncHeader();
   const c = pcom_current;
-  const porProv = {};
+  const grupos = {};
   c.items.forEach(it=>{
     const p = String(it.proveedor||'').trim().toUpperCase();
     if(!p||!String(it.descripcion||'').trim()) return;
-    (porProv[p]=porProv[p]||[]).push(it);
+    const log = _pcomLogNorm(it.logistica);
+    const partes = [];
+    if(!log.length) partes.push({ cant: it.cantidad, sede:'', pedido:'' });
+    else {
+      let rep = 0;
+      log.forEach(x=>{ const q = (x.cant==='' ? it.cantidad : x.cant); partes.push({ cant:q, sede:x.sede, pedido:x.pedido }); rep += _pcomNum(q); });
+      const falta = +(_pcomNum(it.cantidad) - rep).toFixed(4);
+      if(falta > 0) partes.push({ cant: falta, sede:'', pedido:'' });
+    }
+    partes.forEach(x=>{
+      const k = p + ' ¦ ' + String(x.sede||'').toUpperCase();
+      (grupos[k] = grupos[k] || { prov:p, sede:x.sede||'', filas:[] }).filas.push({ cantidad:x.cant, descripcion:it.descripcion, pedido:x.pedido||'' });
+    });
   });
-  const provs = Object.keys(porProv).sort();
-  if(!provs.length) return showToast('No hay líneas con proveedor para la ruta','error');
-  const bloques = provs.map(p=>{
+  const claves = Object.keys(grupos).sort();
+  if(!claves.length) return showToast('No hay líneas con proveedor para la ruta','error');
+  const bloques = claves.map(k=>{
+    const g = grupos[k]; const p = g.prov;
     const pv = pcomProvInfo(p)||{};
-    const dir = [pv.direccion, pv.ciudad].filter(Boolean).join(' · ');
-    const filas = porProv[p].map(it=>`<tr>
+    const dir = g.sede || [pv.direccion, pv.ciudad].filter(Boolean).join(' · ');
+    const peds = []; g.filas.forEach(f=>{ if(f.pedido && peds.indexOf(f.pedido)<0) peds.push(f.pedido); });
+    const filas = g.filas.map(it=>`<tr>
       <td style="text-align:center;border-bottom:1px dotted #888">${_remiEsc(it.cantidad)}</td>
       <td style="border-bottom:1px dotted #888">${_remiEsc(it.descripcion)}</td>
+      <td style="text-align:center;border-bottom:1px dotted #888;font-weight:700">${_remiEsc(it.pedido)}</td>
       <td style="border:1px solid #000;width:50px"></td></tr>`).join('');
     return `<table style="margin-top:14px;border-collapse:collapse;width:100%">
-      <tr><td colspan="3" style="background:#003366;color:#fff;font-weight:700;padding:5px 9px">PROVEEDOR: ${_remiEsc(p)}</td></tr>
-      <tr><td colspan="3" style="font-weight:700;color:#505050;padding:6px 4px">SEDE / DIRECCIÓN DE RECOGIDA: <span contenteditable="true" style="font-weight:400;display:inline-block;min-width:55%;border-bottom:1px solid #888;outline:none;padding:1px 4px">${dir?_remiEsc(dir):''}</span></td></tr>
-      <tr style="background:#dce6f1;font-weight:700;text-align:center"><td style="border:1px solid #000;width:55px;padding:4px">CANT</td><td style="border:1px solid #000;padding:4px">DESCRIPCIÓN DEL MATERIAL</td><td style="border:1px solid #000;width:50px;padding:4px">CHECK</td></tr>
+      <tr><td colspan="4" style="background:#003366;color:#fff;font-weight:700;padding:5px 9px">PROVEEDOR: ${_remiEsc(p)}</td></tr>
+      <tr><td colspan="4" style="font-weight:700;color:#505050;padding:6px 4px">SEDE / DIRECCIÓN DE RECOGIDA: <span contenteditable="true" style="font-weight:400;display:inline-block;min-width:55%;border-bottom:1px solid #888;outline:none;padding:1px 4px">${dir?_remiEsc(dir):''}</span></td></tr>
+      ${peds.length?`<tr><td colspan="4" style="font-weight:700;color:#505050;padding:2px 4px 6px">N° DE PEDIDO PARA RECLAMAR: <span style="font-weight:800;color:#000">${_remiEsc(peds.join(' · '))}</span></td></tr>`:''}
+      <tr style="background:#dce6f1;font-weight:700;text-align:center"><td style="border:1px solid #000;width:55px;padding:4px">CANT</td><td style="border:1px solid #000;padding:4px">DESCRIPCIÓN DEL MATERIAL</td><td style="border:1px solid #000;width:110px;padding:4px">N° PEDIDO</td><td style="border:1px solid #000;width:50px;padding:4px">CHECK</td></tr>
       ${filas}
-      <tr><td colspan="3" style="font-size:9px;border-bottom:1px solid #000;padding:8px 4px 2px">Notas: </td></tr>
+      <tr><td colspan="4" style="font-size:9px;border-bottom:1px solid #000;padding:8px 4px 2px">Notas: </td></tr>
     </table>`;
   }).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ruta logística ${_remiEsc(c.cc)}</title><style>
@@ -37900,7 +38086,7 @@ function pcomLogistico(){
     <div style="margin-top:3px">CLIENTE / PROYECTO: ${_remiEsc(c.cliente)||''}</div>
     <div>REF: ${_remiEsc(c.cotizacion||c.cc)}  |  FECHA: ${c.fecha?c.fecha.split('-').reverse().join('/'):''}</div>
   </div>
-  <div class="noprint" style="background:#fff8e1;border:1px solid #E8A020;border-radius:6px;padding:6px 10px;font-size:11px;margin:8px 0;color:#5a4500">✏️ Puedes hacer clic en la línea de <b>SEDE / DIRECCIÓN DE RECOGIDA</b> de cada proveedor y escribir la sede antes de imprimir.</div>
+  <div class="noprint" style="background:#fff8e1;border:1px solid #E8A020;border-radius:6px;padding:6px 10px;font-size:11px;margin:8px 0;color:#5a4500">✏️ La sede y el N° de pedido de cada ítem se llenan con el 🚚 de cada línea del plan. También puedes hacer clic en la línea de <b>SEDE / DIRECCIÓN DE RECOGIDA</b> y escribirla aquí antes de imprimir (lo escrito aquí no se guarda).</div>
   ${bloques}
   <div class="noprint" style="text-align:center;margin-top:16px"><button onclick="window.print()" style="padding:8px 22px;font-size:13px;cursor:pointer">🖨 Imprimir / PDF</button></div>
   </body></html>`;
