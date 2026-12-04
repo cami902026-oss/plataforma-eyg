@@ -7812,9 +7812,12 @@ async function _cotizReintentarSB() {
     // perdieron 4 ítems y $7,2 M). Si el servidor va adelante, este pendiente se
     // descarta y la copia local se refresca con la del servidor en el próximo sondeo.
     try {
-      const srv = await absFetch('cotizaciones?id=eq.' + encodeURIComponent(id) + '&select=extra->>updatedAt&limit=1');
+      const srv = await absFetch('cotizaciones?id=eq.' + encodeURIComponent(id) + '&select=extra->>updatedAt,extra->>createdAt&limit=1');
       const srvAt = (Array.isArray(srv) && srv[0] && srv[0].updatedAt) || '';
-      if (srvAt && String(rec.updatedAt || '') < String(srvAt)) {
+      // v376: si el número está sin confirmar y en el servidor hay OTRA cotización (otra firma), no se
+      // descarta: lo resuelve _cotizNumResolver. Si es la misma, sigue valiendo el candado del LM2383.
+      const _otraSrv = !!rec.numProvisional && Array.isArray(srv) && srv[0] && String(srv[0].createdAt || '') !== String(rec.createdAt || '');
+      if (srvAt && !_otraSrv && String(rec.updatedAt || '') < String(srvAt)) {
         console.warn('[cotiz→Supabase] reintento descartado: el servidor tiene ' + id + ' más nuevo (' + srvAt + ' > ' + (rec.updatedAt || '—') + ')');
         _cotizSbPendQuitar(id); continue;
       }
@@ -18951,6 +18954,26 @@ async function _cotizGuardarBDCore() {
       return false;
     }
   }
+  // v376 (4-dic-2026) · LM2601 — EL CHOQUE TAMBIÉN SE MIRA EN EL SERVIDOR.
+  // La revisión de arriba solo ve la copia de este equipo: si la cotización de otra
+  // persona todavía no había bajado, el número pasaba y la subida la REEMPLAZABA
+  // (la LM2601 de ALPRO quedó convertida en la de ELAWA). Sin conexión no se puede
+  // mirar: ahí protege el candado de _cotizSyncSupabase (_cotizNumResolver).
+  if (!_cotizNumEsPendiente(id) && id !== cotizEditId && !(window._bdAdoptId && window._bdAdoptId === id)) {
+    try {
+      const _srvN = await absFetch('cotizaciones?id=eq.' + encodeURIComponent(id) + '&select=id,cliente,deleted,created_by,created_at,extra->>createdAt&limit=1');
+      // Un reclamo PROPIO que quedó a medias (fila sin contenido, mismo cliente, de hace menos de 5 min) no es choque.
+      const _nzN = t => String(t || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      const _propioN = Array.isArray(_srvN) && _srvN[0] && !_srvN[0].createdAt && _nzN(_srvN[0].cliente) === _nzN(cliente)
+        && Math.abs(Date.now() - Date.parse(_srvN[0].created_at || '')) < 300000;
+      if (Array.isArray(_srvN) && _srvN[0] && !_srvN[0].deleted && !_propioN) {
+        showToast('⛔ El número ' + id + ' ya es de otra cotización en el servidor' + (_srvN[0].created_by ? ' (la creó ' + _srvN[0].created_by + ')' : '') +
+          '. NO se guardó, para no reemplazarla. Déjalo en "' + COTIZ_NUM_PENDIENTE + '" y la plataforma le pone el suyo.',
+          'error', { durationMs: 16000 });
+        return false;
+      }
+    } catch (_) { }
+  }
   // v134 — CONSECUTIVO AL GUARDAR: si el campo dice 'LM — pendiente' (cotización nueva),
   // el número definitivo se reclama en el servidor AQUÍ. Un número digitado a MANO
   // (adoptadas del LIBRO, sufijos tipo LM1653-GEP) se respeta y sigue el flujo de siempre.
@@ -19067,9 +19090,14 @@ async function _cotizGuardarBDCore() {
   if (idx >= 0) {
     record.createdAt = bd[idx].createdAt;
     record.createdBy = bd[idx].createdBy;
+    if (bd[idx].numProvisional) record.numProvisional = true;   // v376: sigue sin confirmar
     bd[idx] = _audit(record, false);
     showToast('Cotización ' + id + ' actualizada','success');
   } else {
+    // v376: cotización NUEVA cuyo número no se reclamó de forma atómica (escrito a mano o
+    // provisional por falta de conexión). Hasta que el servidor lo confirme, cada subida
+    // pasa por _cotizNumResolver. No aplica al editar una existente (cotizEditId === id).
+    if (!_numReclamadoYa && id !== cotizEditId) record.numProvisional = true;
     bd.push(_audit(record, true));
     showToast('Cotización ' + id + ' guardada — formulario listo para la siguiente','success');
   }
@@ -20659,6 +20687,7 @@ async function _cotizReclamarYSubir(record, esNueva) {
     // el reclamo en Supabase la rebotaba -1 -> -2 -> -3 -> -4 y no dejaba guardar. Si el número
     // abierto coincide con el que se está editando, jamás es "nueva".
     if (record && record.id && typeof cotizEditId !== 'undefined' && cotizEditId && String(cotizEditId) === String(record.id)) esNueva = false;
+    if (record && record.numProvisional) esNueva = true;   // v376: número aún sin confirmar → se intenta reclamar
     if (esNueva && navigator.onLine && record && record.id) {
       // SOLO AVISAR (2026-07-10, decisión del usuario): intenta reclamar el número UNA vez.
       // Si ya está tomado (409), NO renumera solo (eso causaba el rebote LM1790-1 -> -4):
@@ -20674,7 +20703,9 @@ async function _cotizReclamarYSubir(record, esNueva) {
           'return=minimal', 12000);
       } catch(_) { r = null; }                 // red caída: seguir flujo local normal
       // 201 = reclamado (nuestro). 409 = ya lo tomó otra persona → avisar, NO cambiar.
-      if (r && r.status === 409) {
+      if (r && r.status === 201) _cotizNumConfirmado(record);   // v376: el número ya es nuestro
+      // v376: con el número sin confirmar no se avisa aquí: lo resuelve _cotizNumResolver al subir.
+      if (r && r.status === 409 && !record.numProvisional) {
         const sug = _cotizNumSiguienteLibre(id, cotizSoloMias() ? _bdCotizTodasRaw() : getData('bd_cotizaciones', []));
         showToast('⚠️ El número ' + id + ' ya lo tomó otra persona. Cámbialo antes de generar el PDF (libre: ' + sug + ').', 'error', { durationMs: 15000 });
       }
@@ -20740,8 +20771,176 @@ async function _cotizBorrarFilasUid(cotId, uids) {
   } catch(_) {}
   return true;
 }
+// ── v376 (4-dic-2026) · CANDADO: UNA COTIZACIÓN NO REEMPLAZA A OTRA DISTINTA ──
+// Incidente LM2601: Sandra creó la LM2601 de ALPRO; al otro día la cotización de ELAWA de
+// Mario llegó al guardado con ese mismo número, el servidor contestó «ya está tomado»,
+// la plataforma solo mostró un aviso y subió la cotización encima. La de ALPRO se perdió.
+// Regla nueva: antes de subir la cabecera se mira qué hay en el servidor con ese número.
+//  · Cotización NUEVA con número sin confirmar (record.numProvisional): si el número es
+//    de otra, se le reclama el siguiente libre, se renombra aquí y se avisa (decisión de
+//    la usuaria: «sí, guárdalo»). Nunca se sube encima.
+//  · Cualquier otra subida: si en el servidor ese número es claramente de OTRA cotización
+//    (otra fecha de creación Y otro cliente), no se sube y se avisa. Editar una
+//    cotización existente no cambia su identidad, así que sigue igual.
+// Devuelve true = se puede subir · false = no subir (ya se avisó / queda pendiente).
+const _cotizChoqueAvisado = {};
+function _cotizNumConfirmado(record) {
+  if (!record || !record.numProvisional) return;
+  delete record.numProvisional;
+  try {
+    const bd = getData('bd_cotizaciones', []);
+    const c = bd.find(x => x && x.id === record.id && x.createdAt === record.createdAt);
+    if (c && c.numProvisional) { delete c.numProvisional; saveData('bd_cotizaciones', bd); }
+  } catch (_) { }
+}
+// Una sola resolución a la vez por cotización (misma firma): cada guardado crea un objeto
+// `record` distinto, y dos subidas cruzadas de la misma cotización sin confirmar reclamaban
+// dos números (revisión del 4-dic). La segunda espera y ADOPTA el número que tomó la primera.
+const _cotizResolviendo = {};
+async function _cotizNumResolver(record) {
+  if (!record.numProvisional || !record.createdAt) return await _cotizNumResolverCore(record);
+  const k = String(record.createdAt) + '|' + String(record.createdBy || '');
+  while (_cotizResolviendo[k]) { try { await _cotizResolviendo[k]; } catch (_) { } }
+  let fin; _cotizResolviendo[k] = new Promise(r => { fin = r; });
+  try { return await _cotizNumResolverCore(record); }
+  finally { delete _cotizResolviendo[k]; fin(); }
+}
+function _cotizSinSubirAviso(id) {
+  try { _cotizSbPendAdd(id); } catch (_) { }
+  if (!window._cotizSbSilencio && !_cotizChoqueAvisado['red:' + id]) {
+    _cotizChoqueAvisado['red:' + id] = 1;
+    showToast('⚠️ ' + id + ' se guardó en este equipo pero todavía NO llegó al servidor (no se pudo confirmar su número). Se reintenta sola en cuanto haya conexión; no cierres la plataforma hasta que suba.', 'error', { durationMs: 15000 });
+  }
+}
+async function _cotizNumResolverCore(record) {
+  // ¿Esta misma cotización ya fue renombrada (o confirmada) por otra subida? Se adopta su número.
+  if (record.numProvisional && record.createdAt) {
+    try {
+      const bdA = getData('bd_cotizaciones', []);
+      const aqui = bdA.find(x => x && x.id === record.id && x.createdAt === record.createdAt);
+      if (!aqui) {
+        const ya = bdA.find(x => x && x.createdAt === record.createdAt && x.createdBy === record.createdBy && x.id !== record.id);
+        if (ya) { record.id = ya.id; if (!ya.numProvisional) delete record.numProvisional; }
+      } else if (!aqui.numProvisional) delete record.numProvisional;      // ya quedó confirmada
+    } catch (_) { }
+  }
+  const leerFila = async () => {
+    const r = await absFetch('cotizaciones?id=eq.' + encodeURIComponent(record.id)
+      + '&select=id,cliente,deleted,created_by,created_at,extra->>createdAt,extra->>createdBy&limit=1');
+    return (Array.isArray(r) && r[0]) || null;
+  };
+  let fila = null;
+  try { fila = await leerFila(); }
+  catch (_) {
+    // Sin poder mirar el servidor: lo ya confirmado sigue como siempre; lo no confirmado espera.
+    if (!record.numProvisional) return true;
+    _cotizSinSubirAviso(record.id);
+    return false;
+  }
+  if (record.numProvisional && !fila) {
+    // Número «libre»: se RECLAMA de forma atómica antes de subir (INSERT, id es llave). Mirar y
+    // luego subir no basta: dos equipos con el mismo provisional pasarían los dos.
+    let rc = null;
+    try {
+      rc = await _sbWriteRaw('cotizaciones', 'POST',
+        JSON.stringify({ id: record.id, cliente: record.cliente || null, estado: record.estado || 'Borrador', fecha: record.fecha || null, fuente: 'Plataforma' }),
+        'return=minimal', 12000);
+    } catch (_) { rc = null; }
+    if (rc && rc.status === 201) { _cotizNumConfirmado(record); return true; }
+    if (rc && rc.status === 409) {
+      try { fila = await leerFila(); } catch (_) { fila = null; }
+      if (!fila) { _cotizSinSubirAviso(record.id); return false; }
+    } else { _cotizSinSubirAviso(record.id); return false; }
+  }
+  if (!fila) return true;                                   // sin fila y ya confirmada: subida normal
+  const nz = t => String(t || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const mismaFirma = !!fila.createdAt && String(fila.createdAt) === String(record.createdAt || '');
+  if (record.numProvisional) {
+    let mia = mismaFirma;
+    if (!mia && !fila.createdAt) {
+      // Fila sin contenido: puede ser NUESTRO propio reclamo (la respuesta se perdió en la red).
+      // Se toma como nuestra solo si es del mismo cliente y nació a menos de 5 min de esta cotización.
+      const dt = Math.abs(Date.parse(fila.created_at || '') - Date.parse(record.createdAt || ''));
+      mia = !fila.deleted && nz(fila.cliente) === nz(record.cliente) && dt < 300000;
+    }
+    if (mia) { _cotizNumConfirmado(record); return true; }
+    return await _cotizRenumerarPorChoque(record, fila);
+  }
+  // Subida normal (edición, reintento): solo se frena si es CLARAMENTE otra cotización.
+  const _yoN = nz(typeof currentUser !== 'undefined' && currentUser && currentUser.email);
+  const _suyaN = !!_yoN && nz(fila.createdBy || fila.created_by) === _yoN;      // la del servidor la creó este mismo usuario
+  if (!fila.deleted && fila.createdAt && record.createdAt && !mismaFirma && !_suyaN && nz(fila.cliente) !== nz(record.cliente)) {
+    try { _cotizSbPendQuitar(record.id); } catch (_) { }
+    console.warn('[cotiz→Supabase] ' + record.id + ' NO se subió: en el servidor ese número es de otra cotización', fila.createdAt, fila.createdBy || fila.created_by);
+    if (!_cotizChoqueAvisado[record.id]) {
+      _cotizChoqueAvisado[record.id] = 1;
+      showToast('⛔ ' + record.id + ': en el servidor ese número es de OTRA cotización (la creó ' + (fila.createdBy || fila.created_by || 'otra persona')
+        + '). La copia de este equipo' + (record.cliente ? ' (' + record.cliente + ')' : '') + ' NO se subió, para no reemplazarla. Avisa a Andrea.', 'error', { durationMs: 25000 });
+    }
+    return false;
+  }
+  return true;
+}
+async function _cotizRenumerarPorChoque(record, fila) {
+  const viejo = String(record.id);
+  const quien = fila.createdBy || fila.created_by || 'otra persona';
+  let nuevo = null;
+  try {
+    const ms = viejo.match(/^(.*-)(\d+)$/);
+    if (ms) {                                               // recotización con sufijo: siguiente sufijo libre
+      let n = parseInt(ms[2]);
+      for (let i = 0; i < 15 && !nuevo; i++) {
+        n++;
+        const cand = ms[1] + n;
+        const r = await _sbWriteRaw('cotizaciones', 'POST',
+          JSON.stringify({ id: cand, cliente: record.cliente || null, estado: record.estado || 'Borrador', fecha: record.fecha || null, fuente: 'Plataforma' }),
+          'return=minimal', 12000);
+        if (!r) break;
+        if (r.status === 201) nuevo = cand; else if (r.status !== 409) break;
+      }
+    } else {
+      const a = await _cotizAsignarNumeroServidor({ cliente: record.cliente, estado: record.estado, fecha: record.fecha });
+      if (a && a.reclamado) nuevo = a.id;
+    }
+  } catch (_) { nuevo = null; }
+  if (!nuevo || nuevo === viejo) {
+    try { _cotizSbPendAdd(viejo); } catch (_) { }
+    if (!_cotizChoqueAvisado[viejo]) {
+      _cotizChoqueAvisado[viejo] = 1;
+      showToast('⛔ El número ' + viejo + ' ya es de otra cotización (de ' + quien + ') y no se pudo reservar otro. Tu cotización está guardada en este equipo pero NO en el servidor: se reintenta sola; no cierres la plataforma.', 'error', { durationMs: 25000 });
+    }
+    return false;
+  }
+  try {
+    const bd = getData('bd_cotizaciones', []);
+    const c = bd.find(x => x && x.id === viejo && x.createdAt === record.createdAt);
+    if (c) { c.id = nuevo; delete c.numProvisional; saveData('bd_cotizaciones', bd); }
+  } catch (_) { }
+  record.id = nuevo; delete record.numProvisional;
+  try { if (typeof cotizEditId !== 'undefined' && cotizEditId === viejo) cotizEditId = nuevo; } catch (_) { }
+  try { if (cotizReadNum() === viejo) cotizWriteNum(nuevo); } catch (_) { }
+  try { if (window._cotizAbierta && window._cotizAbierta.id === viejo && window._cotizAbierta.createdAt === record.createdAt) window._cotizAbierta.id = nuevo; } catch (_) { }
+  try {
+    if (record.solicitudId) {
+      const sl = (getData('solicitudes_cotiz', []) || []).find(x => x && x.id === record.solicitudId);
+      if (sl && sl.cotizacionId === viejo) _solVincularCotizacion(record.solicitudId, nuevo, null);
+    }
+  } catch (_) { }
+  try { _cotizSbPendQuitar(viejo); } catch (_) { }
+  try { if (typeof bdRender === 'function') bdRender(); } catch (_) { }
+  console.warn('[cotiz→Supabase] choque de número: ' + viejo + ' era de otra cotización; esta quedó como ' + nuevo);
+  showToast('🔁 Tu cotización' + (record.cliente ? ' de ' + record.cliente : '') + ' quedó con el número ' + nuevo + ': el ' + viejo
+    + ' ya era de otra cotización (de ' + quien + '). Si ya generaste o enviaste el PDF con el número anterior, vuelve a generarlo.', 'error', { durationMs: 30000 });
+  return true;
+}
 async function _cotizSyncSupabase(record) {
   if (!record || !record.id) return false;
+  // v376: candado — una cotización no reemplaza a otra distinta (ver _cotizNumResolver).
+  let _okNum = true;
+  try { _okNum = await _cotizNumResolver(record); }
+  catch (_) { _okNum = !record.numProvisional; }           // con el número sin confirmar, ante la duda NO se sube
+  if (!_okNum) return false;
+  if (record.numProvisional) _cotizNumConfirmado(record);  // defensa: la marca es solo de este equipo, nunca viaja en `extra`
   try {
     const cab = {
       id: record.id, fecha: record.fecha || null, fecha_venc: record.fechaVenc || null,
