@@ -2434,6 +2434,7 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
                 </select>
                 <button class="btn btn-secondary" onclick="cnuExportComisiones()" style="width:auto;font-size:12px;padding:8px 14px;">⬇️ Excel</button>
               </div>
+              <div id="cnu-com-suma"></div>
               <div id="cnu-com-lista"></div>
             </div>
           </div>
@@ -13896,7 +13897,94 @@ function _cnuComEtiqueta(f) {
   return '<span title="' + _remiEsc(man ? 'Porcentaje puesto a mano' : (f._comNota || '')).replace(/"/g, '&quot;') + '" style="font-size:10px;font-weight:700;margin-right:6px;padding:1px 6px;border-radius:8px;'
     + (man ? 'background:rgba(232,160,32,.18);color:var(--gold);' : 'background:rgba(96,165,250,.16);color:#93c5fd;') + '">' + (man ? 'manual ' : 'meta ') + String(f._comPct).replace('.', ',') + ' %</span>';
 }
+// ── v378 (4-dic-2026): SUMA PARA PAGAR (varios periodos + retención) ──────────
+// Pedido de la usuaria: las comisiones se pagan cruzando meses (p. ej. segunda quincena de octubre
+// + primera de noviembre). Quiere «una casilla check» que guarde la comisión del vendedor en el
+// periodo que está viendo, sumarla con la de otro periodo y, sobre esa suma, escribir el % de
+// retención y ver el total a pagar. Decisiones de ella: retención en PORCENTAJE; SOLO EN PANTALLA
+// (no se guarda en la base ni cambia el Excel ni la cuenta de cobro; se pierde al recargar).
+// Se guardan los PERIODOS marcados, no los valores: la suma se recalcula con las facturas del
+// momento, y una factura que caiga en dos periodos marcados se cuenta una sola vez.
+let _cnuComSuma = {};       // { vendedor: [{ mes, quin }] }
+let _cnuComRet = {};        // { vendedor: % de retención }
+let _cnuComSumaVend = [];   // vendedores del cuadro, en orden (los botones usan el índice)
+let _cnuComSumaTot = [];
+function _cnuComPerActual() { const g = id => (document.getElementById(id) || {}).value || ''; return { mes: g('cnu-com-mes'), quin: g('cnu-com-quin') }; }
+function _cnuComPerNombre(p) { return (p.mes || 'Todos los meses') + ' · ' + (p.quin === 'antes' ? 'Primeros 15' : p.quin === 'despues' ? 'Después del 15' : 'Ambas quincenas'); }
+function _cnuComPerOk(f, p) { return (!p.mes || f.mes_pago === p.mes) && (!p.quin || _cnuQuin(f) === p.quin); }
+function _cnuComSumaTiene(v, p) { return (_cnuComSuma[v] || []).some(x => x.mes === p.mes && x.quin === p.quin); }
+function cnuComSumar(i, on) {
+  const e = (_cnuComLista || [])[i]; if (!e) return;
+  const v = e[0], p = _cnuComPerActual();
+  const l = (_cnuComSuma[v] || []).filter(x => !(x.mes === p.mes && x.quin === p.quin));
+  if (on) l.push(p);
+  if (l.length) _cnuComSuma[v] = l; else delete _cnuComSuma[v];
+  cnuRenderComSuma(true);
+}
+function cnuComSumaQuitar(vi, pi) {
+  const v = _cnuComSumaVend[vi], l = (_cnuComSuma[v] || []).slice(); if (!v) return;
+  l.splice(pi, 1);
+  if (l.length) _cnuComSuma[v] = l; else delete _cnuComSuma[v];
+  cnuRenderComSuma(true); cnuRenderComisiones();
+}
+function cnuComSumaLimpiar() { _cnuComSuma = {}; _cnuComRet = {}; cnuRenderComSuma(true); cnuRenderComisiones(); }
+function _cnuComSumaCalc(v) {
+  const ps = _cnuComSuma[v] || [], per = ps.map(() => 0); let total = 0;
+  (_cnuFacturas || []).forEach(f => {
+    const hit = ps.map(p => _cnuComPerOk(f, p));
+    if (!hit.some(Boolean) || !_cnuEsComision(f)) return;
+    _cnuComPartes(f).forEach(pt => {
+      if (pt.vendedor !== v) return;
+      total += pt.comision;
+      hit.forEach((h, k) => { if (h) per[k] += pt.comision; });
+    });
+  });
+  return { per: per, total: Math.round(total * 100) / 100 };
+}
+function _cnuComRetPinta(vi) {
+  const v = _cnuComSumaVend[vi], tot = _cnuComSumaTot[vi] || 0, pct = +_cnuComRet[v] || 0;
+  const ret = Math.round(tot * pct / 100);
+  const a = document.getElementById('cnu-sum-ret-' + vi), b = document.getElementById('cnu-sum-tot-' + vi);
+  if (a) a.textContent = pct ? '− ' + _cnuFmt(ret) : '—';
+  if (b) b.textContent = _cnuFmt(tot - ret);
+}
+function cnuComRetSet(vi, val) {
+  const v = _cnuComSumaVend[vi]; if (!v) return;
+  let pct = parseFloat(String(val).replace('%', '').replace(',', '.'));
+  if (isNaN(pct) || pct < 0) pct = 0;
+  if (pct > 100) pct = 100;
+  _cnuComRet[v] = pct;
+  _cnuComRetPinta(vi);
+}
+function cnuRenderComSuma(forzar) {
+  const c = document.getElementById('cnu-com-suma'); if (!c) return;
+  // Si está escribiendo el % de retención, un refresco automático de Cartera no le quita la casilla.
+  const ae = document.activeElement;
+  if (!forzar && ae && ae.tagName === 'INPUT' && c.contains(ae)) return;
+  _cnuComSumaVend = Object.keys(_cnuComSuma);
+  if (!_cnuComSumaVend.length) { c.innerHTML = ''; return; }
+  const td = 'padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top;';
+  const th = 'text-align:left;padding:6px 10px;color:var(--text-muted);font-size:10px;';
+  _cnuComSumaTot = [];
+  const filas = _cnuComSumaVend.map((v, vi) => {
+    const r = _cnuComSumaCalc(v), ps = _cnuComSuma[v];
+    _cnuComSumaTot[vi] = r.total;
+    const pct = +_cnuComRet[v] || 0;
+    return '<tr><td style="' + td + 'font-weight:700;">' + _remiEsc(v) + '</td>' +
+      '<td style="' + td + 'font-size:11px;">' + ps.map((p, pi) => '<div style="white-space:nowrap;">' + _remiEsc(_cnuComPerNombre(p)) + ': <b>' + _cnuFmt(r.per[pi]) + '</b> <button onclick="cnuComSumaQuitar(' + vi + ',' + pi + ')" title="Quitar este periodo de la suma" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:12px;padding:0 4px;">✕</button></div>').join('') + '</td>' +
+      '<td style="' + td + 'text-align:right;font-weight:700;white-space:nowrap;">' + _cnuFmt(r.total) + '</td>' +
+      '<td style="' + td + 'white-space:nowrap;"><input type="text" inputmode="decimal" value="' + (pct ? String(pct).replace('.', ',') : '') + '" placeholder="0" oninput="cnuComRetSet(' + vi + ',this.value)" style="width:64px;padding:5px 8px;text-align:right;"> %</td>' +
+      '<td id="cnu-sum-ret-' + vi + '" style="' + td + 'text-align:right;white-space:nowrap;color:#fca5a5;"></td>' +
+      '<td id="cnu-sum-tot-' + vi + '" style="' + td + 'text-align:right;font-weight:800;white-space:nowrap;color:#86efac;"></td></tr>';
+  }).join('');
+  c.innerHTML = '<div style="border:1px solid rgba(232,160,32,.45);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:rgba(232,160,32,.06);">' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;"><b style="flex:1;">🧮 Suma para pagar</b><button class="btn-sm" onclick="cnuComSumaLimpiar()" title="Quitar todo lo marcado">Limpiar</button></div>' +
+    '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px;"><thead><tr><th style="' + th + '">VENDEDOR</th><th style="' + th + '">PERIODOS MARCADOS</th><th style="' + th + 'text-align:right;">SUMA</th><th style="' + th + '">RETENCIÓN</th><th style="' + th + 'text-align:right;">VALOR RETENCIÓN</th><th style="' + th + 'text-align:right;">TOTAL A PAGAR</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+    '<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Cálculo en pantalla: no se guarda y no cambia el Excel ni la cuenta de cobro. Para sumar otro periodo, cambie el mes o la quincena y marque «Sumar» en el vendedor.</div></div>';
+  _cnuComSumaVend.forEach((v, vi) => _cnuComRetPinta(vi));
+}
 function cnuRenderComisiones() {
+  try { cnuRenderComSuma(); } catch (_) { }   // v378: el cuadro de suma no puede tumbar la lista
   const cont = document.getElementById('cnu-com-lista'); if (!cont || !_cnuFacturas) return;
   const mes = (document.getElementById('cnu-com-mes') || {}).value || '';
   const quin = (document.getElementById('cnu-com-quin') || {}).value || '';
@@ -13917,13 +14005,14 @@ function cnuRenderComisiones() {
   if (!lista.length) { cont.innerHTML = '<div style="padding:20px;color:var(--text-muted);font-size:13px;">Sin comisiones para ese filtro.</div>'; return; }
   _cnuComLista = lista;
   const totalG = lista.reduce((s, e) => s + e[1].total, 0);
+  const _perAct = _cnuComPerActual();   // v378: para pintar la casilla «Sumar» ya marcada
   const td = 'padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);';
   const th = 'text-align:left;padding:6px 10px;color:var(--text-muted);font-size:10px;';
   cont.innerHTML = lista.map((e, i) => {
     const nombre = e[0], v = e[1];
     return '<div style="border:1px solid rgba(255,255,255,.09);border-radius:10px;margin-bottom:10px;overflow:hidden;">' +
       '<div onclick="const d=document.getElementById(\'cnu-com-' + i + '\');d.style.display=d.style.display===\'none\'?\'\':\'none\';" style="display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;">' +
-      '<b style="flex:1;">🧑‍💼 ' + nombre + '</b>' + (_cnuPuedeEscribir() ? '<button class="btn-sm" onclick="event.stopPropagation();cnuCCDesdeCom(' + i + ')" title="Generar cuenta de cobro en PDF con consecutivo compartido" style="background:rgba(46,170,74,.18);border:1px solid rgba(46,170,74,.5);color:#86efac;">📄 Cta cobro</button>' : '') + '<span style="font-size:11px;color:var(--text-muted);">' + v.filas.length + ' factura' + (v.filas.length !== 1 ? 's' : '') + '</span><b style="color:#86efac;">' + _cnuFmt(v.total) + '</b></div>' +
+      '<b style="flex:1;">🧑‍💼 ' + nombre + '</b>' + '<label onclick="event.stopPropagation()" title="Guardar la comisión de este periodo para sumarla con la de otro (cuadro «Suma para pagar»)" style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;margin:0;"><input type="checkbox" ' + (_cnuComSumaTiene(nombre, _perAct) ? 'checked ' : '') + 'onclick="event.stopPropagation();cnuComSumar(' + i + ',this.checked)" style="width:auto;margin:0;"> Sumar</label>' + (_cnuPuedeEscribir() ? '<button class="btn-sm" onclick="event.stopPropagation();cnuCCDesdeCom(' + i + ')" title="Generar cuenta de cobro en PDF con consecutivo compartido" style="background:rgba(46,170,74,.18);border:1px solid rgba(46,170,74,.5);color:#86efac;">📄 Cta cobro</button>' : '') + '<span style="font-size:11px;color:var(--text-muted);">' + v.filas.length + ' factura' + (v.filas.length !== 1 ? 's' : '') + '</span><b style="color:#86efac;">' + _cnuFmt(v.total) + '</b></div>' +
       '<div id="cnu-com-' + i + '" style="display:none;overflow-x:auto;padding:0 6px 8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px;">' +
       '<thead><tr><th style="' + th + '">EMPRESA</th><th style="' + th + '">FACTURA</th><th style="' + th + '">MES</th><th style="' + th + '">QUINCENA</th><th style="' + th + '">RETEICA</th><th style="' + th + 'text-align:right;">COMISIÓN</th></tr></thead><tbody>' +
       v.filas.map(f => '<tr><td style="' + td + '">' + f.cliente_nombre + '</td><td style="' + td + '">#' + (f.numero || '—') + (f._compartida ? ' <span title="Comisión compartida en partes iguales" style="font-size:10px;color:var(--gold);white-space:nowrap;">compartida ' + _remiEsc(f._compartida) + '</span>' : '') + '</td><td style="' + td + 'font-size:11px;">' + (f.mes_pago || '—') + '</td><td style="' + td + 'font-size:11px;">' + (_cnuQuin(f) === 'antes' ? 'Primeros 15' : 'Después del 15') + '</td><td style="' + td + 'font-size:11px;">' + (f.reteica || 'NO') + '</td><td style="' + td + 'text-align:right;font-weight:600;white-space:nowrap;">' + _cnuComEtiqueta(f) + _cnuFmt(f.comision) + (_cnuPuedeEscribir() ? ' <button onclick="cnuComPctManual(' + f.id + ')" title="Cambiar a mano el % de comisión de esta factura (vacío = automático)" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 2px;">✏️</button>' : '') + '</td></tr>').join('') +
