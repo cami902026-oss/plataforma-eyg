@@ -13930,7 +13930,7 @@ function cnuComSumaQuitar(vi, pi) {
 }
 function cnuComSumaLimpiar() { _cnuComSuma = {}; _cnuComRet = {}; cnuRenderComSuma(true); cnuRenderComisiones(); }
 function _cnuComSumaCalc(v) {
-  const ps = _cnuComSuma[v] || [], per = ps.map(() => 0); let total = 0;
+  const ps = _cnuComSuma[v] || [], per = ps.map(() => 0), filas = []; let total = 0;
   (_cnuFacturas || []).forEach(f => {
     const hit = ps.map(p => _cnuComPerOk(f, p));
     if (!hit.some(Boolean) || !_cnuEsComision(f)) return;
@@ -13938,9 +13938,25 @@ function _cnuComSumaCalc(v) {
       if (pt.vendedor !== v) return;
       total += pt.comision;
       hit.forEach((h, k) => { if (h) per[k] += pt.comision; });
+      filas.push({ f: pt.f, c: pt.comision, k: hit.indexOf(true) });   // v380: detalle de facturas
     });
   });
-  return { per: per, total: Math.round(total * 100) / 100 };
+  return { per: per, total: Math.round(total * 100) / 100, filas: filas };
+}
+// v380 (4-dic-2026): pedido de la usuaria «que los meses que se sumen se vean en la pantalla para
+// justificarle vs facturas cada pago». Debajo de cada vendedor del cuadro salen las facturas de los
+// periodos marcados, agrupadas por periodo con su subtotal. Solo lectura, solo en pantalla.
+function _cnuComSumaDetalle(r, ps) {
+  const td = 'padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.05);', th = 'text-align:left;padding:4px 8px;color:var(--text-muted);font-size:10px;';
+  const fs = (r.filas || []).slice().sort((a, b) => a.k - b.k || String(a.f.numero || '').localeCompare(String(b.f.numero || ''), undefined, { numeric: true }));
+  const sub = {}; fs.forEach(x => { sub[x.k] = (sub[x.k] || 0) + x.c; });
+  let h = '', k0 = -1;
+  fs.forEach(x => {
+    const f = x.f;
+    if (x.k !== k0) { k0 = x.k; h += '<tr><td colspan="4" style="' + td + 'font-weight:700;color:var(--gold);">' + _remiEsc(_cnuComPerNombre(ps[x.k])) + '</td><td style="' + td + 'text-align:right;font-weight:700;color:var(--gold);white-space:nowrap;">' + _cnuFmt(sub[x.k]) + '</td></tr>'; }
+    h += '<tr><td style="' + td + '">' + _remiEsc(f.cliente_nombre || '') + '</td><td style="' + td + 'white-space:nowrap;">#' + _remiEsc(f.numero || '—') + (f._compartida ? ' <span style="font-size:10px;color:var(--gold);">compartida</span>' : '') + '</td><td style="' + td + 'white-space:nowrap;">' + _remiEsc(String(f.fecha_pago || '').slice(0, 10) || '—') + '</td><td style="' + td + 'text-align:right;white-space:nowrap;">' + _cnuFmt(parseFloat(f.monto_antes_iva) || 0) + '</td><td style="' + td + 'text-align:right;font-weight:600;white-space:nowrap;">' + _cnuComEtiqueta(f) + _cnuFmt(x.c) + '</td></tr>';
+  });
+  return '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr><th style="' + th + '">EMPRESA</th><th style="' + th + '">FACTURA</th><th style="' + th + '">FECHA DE PAGO</th><th style="' + th + 'text-align:right;">VALOR SIN IVA</th><th style="' + th + 'text-align:right;">COMISIÓN</th></tr></thead><tbody>' + h + '</tbody></table>';
 }
 function _cnuComRetPinta(vi) {
   const v = _cnuComSumaVend[vi], tot = _cnuComSumaTot[vi] || 0, pct = +_cnuComRet[v] || 0;
@@ -13976,7 +13992,8 @@ function cnuRenderComSuma(forzar) {
       '<td style="' + td + 'text-align:right;font-weight:700;white-space:nowrap;">' + _cnuFmt(r.total) + '</td>' +
       '<td style="' + td + 'white-space:nowrap;"><input type="text" inputmode="decimal" value="' + (pct ? String(pct).replace('.', ',') : '') + '" placeholder="0" oninput="cnuComRetSet(' + vi + ',this.value)" style="width:64px;padding:5px 8px;text-align:right;"> %</td>' +
       '<td id="cnu-sum-ret-' + vi + '" style="' + td + 'text-align:right;white-space:nowrap;color:#fca5a5;"></td>' +
-      '<td id="cnu-sum-tot-' + vi + '" style="' + td + 'text-align:right;font-weight:800;white-space:nowrap;color:#86efac;"></td></tr>';
+      '<td id="cnu-sum-tot-' + vi + '" style="' + td + 'text-align:right;font-weight:800;white-space:nowrap;color:#86efac;"></td></tr>' +
+      '<tr><td colspan="6" style="padding:0 10px 12px;"><div style="font-size:11px;margin:4px 0;"><a href="javascript:void(0)" onclick="const d=document.getElementById(\'cnu-sum-det-' + vi + '\');d.style.display=d.style.display===\'none\'?\'\':\'none\';" style="color:var(--text-muted);">📋 ' + r.filas.length + ' factura' + (r.filas.length !== 1 ? 's' : '') + ' de la suma (mostrar / ocultar)</a></div><div id="cnu-sum-det-' + vi + '" style="overflow-x:auto;">' + _cnuComSumaDetalle(r, ps) + '</div></td></tr>';
   }).join('');
   c.innerHTML = '<div style="border:1px solid rgba(232,160,32,.45);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:rgba(232,160,32,.06);">' +
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;"><b style="flex:1;">🧮 Suma para pagar</b><button class="btn-sm" onclick="cnuComSumaLimpiar()" title="Quitar todo lo marcado">Limpiar</button></div>' +
