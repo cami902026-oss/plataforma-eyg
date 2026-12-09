@@ -982,6 +982,21 @@ body.fe-mode .fe-tag.blue { background:#dbeafe; color:#1e3a8a; }
   font-family:var(--op-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;
   background:rgba(224,90,74,.16);border:1px solid rgba(224,90,74,.55);color:#fca5a5;
 }
+/* v382 (8-dic-2026) — ⏳ Falta entregar: ya salió una parte del pedido y queda
+   material debiéndose. Azul, para no confundirse con «por enviar» (ámbar) ni
+   con el atraso (rojo). */
+#page-op .op-chip-falta{
+  display:inline-block;margin-left:6px;padding:2px 8px;border-radius:2px;
+  font-family:var(--op-mono);font-size:10.5px;font-weight:700;letter-spacing:.02em;
+  background:rgba(66,153,225,.16);border:1px solid rgba(66,153,225,.55);color:#90cdf4;
+}
+#page-op .op-falta-aviso{
+  margin:12px 0;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.5;
+  background:rgba(66,153,225,.10);border:1px solid rgba(66,153,225,.45);color:#dbeafe;
+}
+#page-op .op-falta-aviso b{ color:#90cdf4; }
+#page-op .op-falta-aviso ul{ margin:6px 0 0 18px;padding:0; }
+html.tema-claro body:not(.fe-mode) #page-op .op-chip-falta, html.tema-claro body:not(.fe-mode) #page-op .op-falta-aviso, html.tema-claro body:not(.fe-mode) #page-op .op-falta-aviso b { color:#1a4f8a; }
 /* La desviación técnica, a la vista en la línea. Apagada mientras esté vacía para
    no competir con la descripción; en ámbar cuando hay algo que el proveedor tiene
    que leer sí o sí antes de despachar. */
@@ -4441,6 +4456,7 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
             <button class="bd-filter-btn" onclick="opFiltrar('pendiente_aprobacion',this)">⏳ Por aprobar</button>
             <button class="bd-filter-btn" onclick="opFiltrar('aprobada',this)">✅ Aprobadas</button>
             <button class="bd-filter-btn" onclick="opFiltrar('por_enviar',this)" title="Alistadas, con remisión y descontadas del inventario, pero el material sigue en la bodega">📦 Por enviar</button>
+            <button class="bd-filter-btn" onclick="opFiltrar('falta_entregar',this)" title="Ya salió una parte del pedido y queda material por entregar. Por eso todavía no pasan a Despachada.">⏳ Falta entregar</button>
             <button class="bd-filter-btn" onclick="opFiltrar('en_camino',this)" title="Ya salieron con la transportadora">🚚 En camino</button>
             <button class="bd-filter-btn" onclick="opFiltrar('por_facturar',this)" title="Despachadas y todavía sin factura">💳 Por facturar</button>
             <button class="bd-filter-btn" onclick="opFiltrar('facturada_sin_despachar',this)" title="Ya se facturaron, pero el material sigue en la bodega en custodia de E&amp;G. Falta que salga.">🏷️ Facturadas sin despachar</button>
@@ -30176,6 +30192,7 @@ function opRenderLista() {
   // cualquier estado de la máquina.
   let l = op_filtro === 'todas' ? univ.slice()
         : op_filtro === 'por_enviar' ? univ.filter(o => o._porEnviar)
+        : op_filtro === 'falta_entregar' ? univ.filter(o => o._faltaN > 0)
         : op_filtro === 'en_camino' ? univ.filter(o => o.estado === 'despachada' && o.enviada_at)
         // La factura se registra en la COTIZACIÓN; `ops.factura` solo se llena al
         // cerrar. Preguntando por ella salían como pendientes órdenes ya cobradas.
@@ -30211,6 +30228,7 @@ function opRenderLista() {
     const act = op_lista.filter(o => !OP_ARCHIVADAS.includes(o.estado));
     const esp = act.filter(o => o.estado === 'pendiente_aprobacion').length;
     const env = act.filter(o => o._porEnviar).length;
+    const fal = act.filter(o => o._faltaN > 0).length;
     const fac = act.filter(o => o.estado === 'despachada' && !_opFactura(o)).length;
     const cus = act.filter(o => o.estado === OP_CUSTODIA).length;
     const atr = act.filter(o => !!opAtrasada(o)).length;
@@ -30219,6 +30237,7 @@ function opRenderLista() {
       + (hist ? ' en el historial'
         : (esp ? ' · <b style="color:#E8A020">' + esp + ' esperando aprobación</b>' : '')
           + (env ? ' · <b style="color:#E8A020">' + env + ' por enviar</b>' : '')
+          + (fal ? ' · <b style="color:#63b3ed">' + fal + ' con material por entregar</b>' : '')
           + (fac ? ' · <b style="color:#E8A020">' + fac + ' por facturar</b>' : '')
           + (cus ? ' · <b style="color:#2cb8c4">' + cus + ' facturada' + (cus === 1 ? '' : 's') + ' sin despachar</b>' : '')
           + (atr ? ' · <b style="color:#e05a4a">' + atr + ' atrasada' + (atr === 1 ? '' : 's') + '</b>' : '')
@@ -30253,6 +30272,7 @@ function opRenderLista() {
       // Alistada y sin salir: el material está en la bodega ocupando espacio y
       // el cliente esperando. Se ve desde la lista, sin abrir la OP.
       + (o._porEnviar ? '<span class="op-chip-envio">📦 Por enviar</span>' : '')
+      + _opFaltaChip(o)
       + (o.enviada_at ? '<span class="op-nota">🚚 ' + opEsc(_opEnvioTxt(o)) + '</span>' : '')
       // Quieta más días de la cuenta. Lo que espera fabricación no cuenta hasta
       // su fecha comprometida, si no la bandera saldría en todas y no diría nada.
@@ -30510,6 +30530,8 @@ function opRenderEditor() {
 function opRenderItems() {
   const tb = document.getElementById('op-items-tbody');
   if (!tb) return;
+  // v382 — aviso de «falta entregar». Envuelto: si falla, la tabla se dibuja igual.
+  try { _opFaltaAviso(); } catch (e) { console.warn('[op] aviso falta entregar:', e && e.message); }
   if (!op_currentItems.length) {
     tb.innerHTML = '<div class="op-vacio"><strong>Esta OP no tiene material</strong>Vuelve a crearla desde la cotización.</div>';
     document.getElementById('op-balanza').innerHTML = '';
@@ -30639,10 +30661,15 @@ async function opCargar(avisar) {
     if (ids.length) {
       // 27-ago-2026: se piden también `estado` y `remision` para saber, desde la
       // lista, qué está alistado y todavía sin salir de la bodega.
-      const its = (await absFetch('op_items?select=op_id,v_total,estado,remision&op_id=in.(' + ids.join(',') + ')&limit=8000')) || [];
+      // v382: paginado. El `limit=8000` igual cortaba en 1.000 filas (tope del servidor) y ya
+      // hay más líneas que eso: a las OP que quedaban por fuera les salían 0 ítems y $0.
+      const its = (await absFetchTodo('op_items?select=op_id,v_total,estado,remision,cantidad,despachada&op_id=in.(' + ids.join(',') + ')&order=id')) || [];
       const acc = {};
       its.forEach(i => {
-        if (!acc[i.op_id]) acc[i.op_id] = { n: 0, v: 0, desp: 0, rem: 0 };
+        if (!acc[i.op_id]) acc[i.op_id] = { n: 0, v: 0, desp: 0, rem: 0, algo: 0, falta: 0 };
+        // v382 — ¿ya salió algo y queda saldo? (misma cuenta que _opPendiente)
+        if (i.estado === 'despachado' || (+i.despachada || 0) > 0) acc[i.op_id].algo++;
+        if (_opPendiente(i) > 0) acc[i.op_id].falta++;
         acc[i.op_id].n++;
         acc[i.op_id].v += (+i.v_total || 0);
         if (i.estado === 'despachado') acc[i.op_id].desp++;
@@ -30653,9 +30680,12 @@ async function opCargar(avisar) {
         o._items = a.n || 0; o._valor = a.v || 0;
         // Todo despachado, con papel, y nadie ha confirmado que salió.
         o._porEnviar = !o.enviada_at && !!a.n && a.desp === a.n && a.rem > 0;
+        // v382 — entrega parcial: ya salió una parte y quedan líneas con saldo.
+        o._faltaN = (!OP_ARCHIVADAS.includes(o.estado) && a.algo > 0 && a.falta > 0) ? a.falta : 0;
       });
     }
     opRenderLista();
+    _opCargarFaltantes();
     if (avisar) showToast('✅ ' + op_lista.length + ' OP cargadas', 'success');
   } catch (e) {
     console.error('[op] cargar', e);
@@ -33764,6 +33794,75 @@ function _opPendiente(it) {
   const q = +it.cantidad || 0;
   if (it.estado === 'despachado') return 0;
   return Math.max(0, q - (+it.despachada || 0));
+}
+
+// ── v382 (8-dic-2026) · «FALTA ENTREGAR» ────────────────────────────────────
+// Pedido de Andrea: cuando una OP no pasa a Despachada porque queda material
+// debiéndose (salió una parte y el resto se entrega después), que la plataforma
+// diga QUÉ falta, en la lista y dentro de la orden. Solo lectura: no guarda nada.
+// Líneas con saldo de una OP de la que YA salió algo. Si no ha salido nada, no
+// es una entrega parcial: es una orden que todavía no se despacha.
+function _opFaltantes(items) {
+  const its = items || [];
+  if (!its.some(i => i.estado === 'despachado' || (+i.despachada || 0) > 0)) return [];
+  return its.filter(i => _opPendiente(i) > 0);
+}
+function _opFaltaNum(n) { return String(Math.round((+n || 0) * 100) / 100).replace('.', ','); }
+function _opFaltaLinea(i) {
+  return _opFaltaNum(_opPendiente(i)) + ' × ' + String(i.descripcion || '').replace(/\s+/g, ' ').trim();
+}
+// La etiqueta de la lista. Mientras llega el detalle dice cuántas líneas faltan.
+function _opFaltaChip(o) {
+  try {
+    if (!o || !(o._faltaN > 0)) return '';
+    const det = o._faltaDet || [];
+    const corto = det.length
+      ? det.slice(0, 2).map(t => t.length > 46 ? t.slice(0, 45) + '…' : t).join(' · ')
+        + (det.length > 2 ? ' · +' + (det.length - 2) + ' más' : '')
+      : o._faltaN + (o._faltaN === 1 ? ' línea' : ' líneas');
+    return '<span class="op-chip-falta" title="' + opEsc('Falta entregar: ' + (det.length ? det.join(' · ') : corto)
+      + '. Por eso todavía no pasa a Despachada.') + '">⏳ Falta entregar: ' + opEsc(corto) + '</span>';
+  } catch (e) { return ''; }
+}
+// El detalle (qué material) se pide aparte y solo para las OP con saldo, que son
+// pocas: así la lista no carga las descripciones de todas las líneas.
+async function _opCargarFaltantes() {
+  try {
+    const ids = (op_lista || []).filter(o => o._faltaN > 0).map(o => o.id);
+    if (!ids.length) return;
+    const its = (await absFetchTodo('op_items?select=op_id,item,descripcion,cantidad,despachada,estado&op_id=in.('
+      + ids.join(',') + ')&estado=neq.despachado&order=op_id,item,id')) || [];
+    const por = {};
+    its.forEach(i => { if (_opPendiente(i) > 0) (por[i.op_id] = por[i.op_id] || []).push(_opFaltaLinea(i)); });
+    (op_lista || []).forEach(o => { if (por[o.id]) o._faltaDet = por[o.id]; });
+    // No se redibuja si alguien está escribiendo una observación en la lista.
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('op-obs-inp')) return;
+    const v = document.getElementById('op-view-editor');
+    if (v && v.style.display !== 'none') return;
+    opRenderLista();
+  } catch (e) { console.warn('[op] falta entregar:', e && e.message); }
+}
+// El aviso dentro de la orden, encima del material.
+function _opFaltaAviso() {
+  const tb = document.getElementById('op-items-tbody');
+  const libro = tb && tb.parentNode;
+  if (!libro || !libro.parentNode) return;
+  let box = document.getElementById('op-falta-aviso');
+  const o = op_current;
+  const fal = (o && !OP_ARCHIVADAS.includes(o.estado)) ? _opFaltantes(op_currentItems) : [];
+  if (!fal.length) { if (box) box.style.display = 'none'; return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'op-falta-aviso'; box.className = 'op-falta-aviso';
+    libro.parentNode.insertBefore(box, libro);
+  }
+  box.style.display = '';
+  box.innerHTML = '<b>⏳ Falta entregar ' + fal.length + (fal.length === 1 ? ' línea' : ' líneas') + '.</b> '
+    + 'Ya salió una parte de este pedido; la orden pasa a <b>Despachada</b> cuando se entregue lo que falta:'
+    + '<ul>' + fal.map(i => '<li>' + opEsc(_opFaltaLinea(i))
+        + ' <span style="opacity:.75">(pedido ' + opEsc(_opFaltaNum(i.cantidad)) + ' · entregado '
+        + opEsc(_opFaltaNum(i.despachada)) + ')</span></li>').join('') + '</ul>';
 }
 
 // 29-sep-2026 · N° del ítem en la COTIZACIÓN para cada línea de la OP (por el
