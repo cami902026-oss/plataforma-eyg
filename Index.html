@@ -13441,7 +13441,7 @@ async function radInit() {
 // comercial verá solo lo propio o lo compartido); todas las facturas (pagadas y pendientes) con filtro por año, mes
 // y estado; además comisión (en las compartidas, su mitad), días que tardó en pagar y cotización (LM).
 // Cartera se LEE: no escribe nada. Las anuladas no entran.
-const RAD_HIST = ['andrea'];
+const RAD_HIST = ['andrea', 'alberto'];   // v383 (8-dic-2026): también alberto (pedido de Andrea: no podía ver el historial de Mario)
 let _radHistDe = '';
 function radHistPuede() { return !!(currentUser && RAD_HIST.indexOf(currentUser.email) >= 0 && radTabPuede()); }
 function _radHistNombres(f) { const ns = []; _cnuVendedores(f.vendedor).forEach(n => { n = _cnuVendNombre(n); if (ns.indexOf(n) < 0) ns.push(n); }); return ns; }
