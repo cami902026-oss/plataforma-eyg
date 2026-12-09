@@ -24,6 +24,8 @@ TABLES = [
     "cartera_facturas", "cartera_clientes", "cartera_notas", "cartera_config",
     # Abastecimiento / compras (agregadas 9-ago-2026, tampoco se respaldaban)
     "plan_compras", "oc_compras", "proveedores",
+    # Órdenes de Pedido (agregadas 8-dic-2026: en uso real desde agosto y SIN respaldo)
+    "ops", "op_items", "op_eventos", "op_certificados", "op_reservas",
 ]
 
 os.makedirs("backups", exist_ok=True)
