@@ -32714,7 +32714,12 @@ async function opCerrarRevisar() {
     + '<div><div class="op-cierre-l' + (ok ? ' op-l-ok' : '') + '">' + txt + '</div>'
     + (det ? '<div class="op-cierre-s">' + det + '</div>' : '') + '</div></div>';
 
-  const listo = todoDesp && okCerts && okFact;
+  // v385 — candado de la remisión firmada. Si la función aún no está activa, no pinta nada ni bloquea.
+  let _firm = { ok: true, oculto: true };
+  try { _firm = await _opFirmCierre(o); } catch (e) { _firm = { ok: false, det: 'no se pudo comprobar. Revisa la conexión y vuelve a abrir la orden.' }; }
+  if (op_current !== o) return;                      // mientras se consultaba abrieron otra orden
+
+  const listo = todoDesp && okCerts && okFact && _firm.ok;
   cont.innerHTML = cajaCustodia + '<div class="op-cierre-caja' + (listo ? ' op-c-ok' : '') + '">'
     + '<div class="op-plan-t">Para dar el pedido por cerrado</div>'
     + fila(todoDesp, 'Despachado', enCustodia
@@ -32736,6 +32741,7 @@ async function opCerrarRevisar() {
                     + 'Se cierra cuando ' + (_cotsCierre.length > 1 ? 'todas queden' : 'quede')
                     + ' <b>Facturada</b> con su número de factura.'
                     + (_facturas.length ? '<br>Ya facturada: ' + _facturas.map(opEsc).join(' · ') : '')))
+    + (_firm.oculto ? '' : fila(_firm.ok, 'Remisión firmada', _firm.det))
     + (listo
         ? (opEsAdmin()
             ? '<button class="op-cierre-btn" onclick="opCerrar()">🔒 Cerrar el pedido</button>'
@@ -32747,6 +32753,15 @@ async function opCerrarRevisar() {
 async function opCerrar() {
   if (!op_current || !opEsAdmin()) { showToast('La cierran Andrea o gerencia', 'error'); return; }
   const o = op_current;
+  // v385 — se vuelve a mirar en el servidor justo antes de cerrar: pudieron anular una firmada hace un minuto.
+  if (window._opCerrandoFirma) return;               // doble clic mientras se consulta
+  window._opCerrandoFirma = true;
+  try {
+    const _f = await _opFirmCierre(o);
+    if (!_f.ok) { showToast('No se puede cerrar: remisión firmada — ' + String(_f.det || '').replace(/<[^>]+>/g, ''), 'error', { durationMs: 12000 }); opCerrarRevisar(); return; }
+  } catch (e) { showToast('No se pudo comprobar la remisión firmada. Revisa la conexión e intenta de nuevo.', 'error', { durationMs: 12000 }); return; }
+  finally { window._opCerrandoFirma = false; }
+  if (op_current !== o) return;
   if (!confirm('¿Cerrar ' + o.numero + '?\n\nQueda despachado, con certificados y facturado: el pedido terminó.')) return;
   try {
     // Se guarda la factura EN la OP para que el cierre quede con su soporte,
@@ -33941,6 +33956,41 @@ async function _opFirmProxy(accion, datos) {
   }
   return { ok: false, error: 'No se pudo: ' + ultimo };
 }
+// ── v385 · El candado de cierre ──────────────────────────────────────────────
+// La OP no se cierra si a alguna remisión con fecha desde OP_FIRM_DESDE le falta
+// la firmada (o la excepción «no hay firmada» de Andrea). Las anteriores no se
+// exigen. Se lee del SERVIDOR cada vez: la pudo subir o anular otra persona.
+// Devuelve { ok, det, oculto }. `oculto` = la función no está activa: ni fila ni bloqueo.
+async function _opFirmCierre(o) {
+  if (!o || !o.numero) return { ok: true, oculto: true };
+  if (!(await _opFirmProbar())) {
+    // La sonda pudo fallar por la red y no porque falte la tabla: se repite aquí.
+    // Solo «la tabla no existe» apaga el candado; cualquier otro error lo deja cerrado.
+    try { await absFetch('remision_soportes?select=id&limit=1'); _opFirmListo = true; _opFirmSonda = null; }
+    catch (e) { if (/Supabase 404|PGRST205/.test(String(e && e.message || ''))) return { ok: true, oculto: true }; throw e; }
+  }
+  const filas = (await absFetchTodo('remisiones?select=id,remision,fecha&op_numero=eq.' + encodeURIComponent(o.numero) + '&order=id')) || [];
+  // Para CERRAR se exige a toda remisión fechada desde el corte, aunque su fecha sea
+  // de mañana: si la orden se da por terminada, el papel firmado ya tiene que estar.
+  // Basta con que una de sus filas tenga fecha desde el corte.
+  const vistas = {}, exigidas = [];
+  filas.forEach(r => {
+    if (!r.remision) return;
+    vistas[r.remision] = 1;
+    if (String(r.fecha || '').slice(0, 10) >= OP_FIRM_DESDE && !exigidas.includes(r.remision)) exigidas.push(r.remision);
+  });
+  const total = Object.keys(vistas).length;
+  if (!exigidas.length) {
+    return { ok: true, det: total ? 'no se exige: las remisiones de esta orden son anteriores al '
+      + OP_FIRM_DESDE.split('-').reverse().join('/') + ' o no tienen fecha' : 'esta orden no tiene remisiones ligadas' };
+  }
+  const sop = (await absFetchTodo('remision_soportes?select=id,remision&anulado=is.false&remision=in.('
+    + exigidas.map(r => encodeURIComponent('"' + r + '"')).join(',') + ')&order=id')) || [];
+  const con = {}; sop.forEach(x => { con[x.remision] = 1; });
+  const faltan = exigidas.filter(r => !con[r]);
+  if (faltan.length) return { ok: false, det: 'falta subir la firmada de <b>' + faltan.map(opEsc).join('</b>, <b>') + '</b>' };
+  return { ok: true, det: exigidas.length + ' de ' + exigidas.length + (exigidas.length === 1 ? ' remisión con su firmada' : ' remisiones con su firmada') };
+}
 // ── La etiqueta de la lista ──────────────────────────────────────────────────
 function _opFirmChip(o) {
   try {
@@ -34123,7 +34173,7 @@ async function opFirmSubir(rem, archivos) {
   await _opFirmRefrescar(num);
 }
 async function _opFirmRefrescar(num) {
-  if (op_current && op_current.numero === num) { _opFirmOp = null; _opFirmObj = null; await _opFirmCargarOp(); _opFirmPintar(); }
+  if (op_current && op_current.numero === num) { _opFirmOp = null; _opFirmObj = null; await _opFirmCargarOp(); _opFirmPintar(); try { opCerrarRevisar(); } catch (_) { } }
   _opFirmCargarLista();
 }
 // Ver: el proxy firma una URL de 10 minutos. La ventana se abre ANTES de esperar
