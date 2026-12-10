@@ -1988,6 +1988,7 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
            siguen llevando allá. Para devolverlo al menú, descomentar la línea de abajo. -->
       <!-- <div class="nav-item" onclick="navigate('procesos')"><span class="icon">🚛</span>Procesos O.C.</div> -->
       <div class="nav-item" onclick="navigate('op')"><span class="icon">📑</span>Órdenes de Pedido</div>
+      <div class="nav-item" onclick="navigate('buscador')"><span class="icon">🔎</span>Buscador</div>
       <div class="nav-item" onclick="navigate('visitas')"><span class="icon">🤝</span>Visitas Comerciales</div>
       <div class="nav-item" onclick="navigate('programacion')"><span class="icon">🗓️</span>Programación Equipo</div>
       <div class="nav-item" onclick="navigate('mensajeria')"><span class="icon">📬</span>Mensajería</div>
@@ -2320,6 +2321,22 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
       </div>
 
       <!-- 🏷️ LISTA DE PRECIOS DE INVENTARIO (v364) — fase 1: solo andrea. Importado con existencia, 4 precios por plazo. -->
+      <!-- ═══ 🔎 BUSCADOR · TRAZABILIDAD POR COLADA (9-dic-2026, SW v386) ═══
+           Solo lectura. Arranca solo para Andrea. Código: funciones bsc*. -->
+      <div class="page" id="page-buscador">
+        <div style="max-width:1280px;margin:0 auto;padding:8px 0 40px;">
+          <div class="card" style="padding:18px;">
+            <div class="config-title" style="margin:0 0 4px;">🔎 Trazabilidad por colada</div>
+            <div class="abs-count" style="margin-bottom:12px;">Escribe una colada y verás a quién se compró, cuándo entró, qué queda en bodega, en qué pedidos y remisiones salió y a qué cliente. Solo consulta: no cambia ningún dato.</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="bsc-q" placeholder="Colada / heat number (ej. 8579)" onkeydown="if(event.key==='Enter')bscBuscar()" style="flex:1;min-width:220px;padding:10px 12px;">
+              <button class="btn btn-primary" onclick="bscBuscar()" style="width:auto;font-size:13px;padding:10px 18px;">Buscar</button>
+              <button class="btn btn-secondary" onclick="bscExcel()" style="width:auto;font-size:12px;padding:10px 14px;">⬇️ Excel</button>
+            </div>
+            <div id="bsc-res" style="margin-top:14px;"></div>
+          </div>
+        </div>
+      </div>
       <div class="page" id="page-precios">
         <div style="max-width:1180px;margin:0 auto;padding:8px 0 40px;">
           <div class="card" style="padding:18px;">
@@ -5626,6 +5643,8 @@ function userCanSeeModule(mod) {
   if (mod === 'radicadas') return email === 'mario' || email === 'sheila';
   // Lista de precios de inventario (v364; v365 también alberto; v370 comerciales y asistentes SIN costos). No se puede destrabar por config.
   if (mod === 'precios') return ['andrea', 'alberto', 'mario', 'sheila', 'alexandra', 'sandra'].indexOf(email) >= 0;   // v370: comerciales y asistentes, sin costos
+  // 🔎 Buscador / trazabilidad por colada (v386): arranca SOLO Andrea. No se puede destrabar por config.
+  if (mod === 'buscador') return email === 'andrea';
   // Contratos marco: SOLO Andrea y Alberto (pedido del usuario, 9-oct-2026).
   // 22-oct-2026: Alexandra también lo ve (pedido del usuario); registrar consumos sigue siendo de Andrea y Alberto (cmkPuedeEscribir).
   if (mod === 'contratos') return email === 'andrea' || email === 'alberto' || email === 'alexandra';
@@ -8792,6 +8811,7 @@ function navigate(page) {
   if(page==='cartera') { setTimeout(()=>{ try { cnuCargar(false); } catch(_){} }, 100); setTimeout(loadCarteraUrlUI, 400); }
   if(page==='contratos') { try{ cmkInit(); }catch(e){ console.error('[cmk]',e); } }
   if(page==='saldos') { try{ spvInit(); }catch(e){ console.error('[spv]',e); } }
+  if(page==='buscador') { try{ bscInit(); }catch(e){ console.error('[bsc]',e); } }   // 🔎 trazabilidad por colada (v386)
   if(page==='vinculacion') { try{ vinInit(); }catch(e){ console.error('[vin]',e); } }
   if(page==='vinculacion') { try{ vfMostrarTabbar(); }catch(e){ console.error('[vf]',e); } }   // 📝 Llenar formatos con IA (4-nov-2026)
   if(page==='cartera') { try{ cexMostrarBoton(); }catch(e){ console.error('[cex]',e); } }   // 🤝 Comisiones externas (5-nov-2026)
@@ -34212,6 +34232,192 @@ async function opFirmSinArchivo(btn) {
       body: JSON.stringify({ remision: rem, op_numero: o.numero, ruta: 'sin-archivo', nota: nota.slice(0, 300), subido_por: 'andrea' }) });
   } catch (e) { showToast('No se pudo guardar: ' + (e && e.message || ''), 'error'); return; }
   await _opFirmRefrescar(o.numero);
+}
+
+// ═══ v386 (9-dic-2026) · 🔎 BUSCADOR — TRAZABILIDAD POR COLADA ═══════════════
+// Pedido de Andrea (primer paso del «RAG» de la plataforma): escribir una colada
+// y ver toda su historia en un solo sitio — a quién se compró, cuándo entró, qué
+// queda en bodega, en qué remisiones y OP salió, a qué cliente, y sus soportes
+// (remisión firmada, certificado marcado). Hoy la colada vive regada en cinco
+// tablas: productos, kardex, remisiones, op_items y op_certificados.
+// SOLO LECTURA: no escribe nada y no toca ningún módulo. Arranca solo para
+// Andrea (userCanSeeModule('buscador')). Sin IA: son consultas directas.
+var _bscUlt = null, _bscOcupado = false;
+function bscPuede() { return String((currentUser && currentUser.email) || '').toLowerCase() === 'andrea'; }
+function bscInit() {
+  const t = document.getElementById('page-title'); if (t) t.textContent = 'Buscador · trazabilidad por colada';
+  const i = document.getElementById('bsc-q'); if (i) { try { i.focus(); } catch (_) { } }
+}
+function _bscNum(n) { return String(Math.round((+n || 0) * 100) / 100).replace('.', ','); }
+function _bscFecha(f) { const s = String(f || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('/') : (s || '—'); }
+function _bscDesc(d) { return String(d || '').replace(/\s+/g, ' ').trim(); }
+// Dos textos son «el mismo material» si terminan igual (la medida va al final).
+function _bscClave(d) { return _bscDesc(d).toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(-22); }
+// ¿La colada del registro ES la buscada, o solo la contiene? «5540-8579» y
+// «8717 / 8918» traen varias coladas en un mismo campo.
+function _bscExacta(campo, q) {
+  const c = String(campo || '').toUpperCase().trim(), b = q.toUpperCase();
+  if (c === b) return true;
+  return c.split(/[\s\/,;]+/).some(t => t === b || t.split('-').some(p => p === b));
+}
+async function _bscLeer(tabla, sel, q, orden) {
+  return (await absFetchTodo(tabla + '?select=' + sel + '&colada=ilike.' + encodeURIComponent('*' + q + '*') + '&order=' + orden)) || [];
+}
+async function bscBuscar() {
+  if (!bscPuede() || _bscOcupado) return;
+  const inp = document.getElementById('bsc-q'), box = document.getElementById('bsc-res');
+  if (!inp || !box) return;
+  // Solo letras, números, punto, guion y espacio: lo demás rompe el filtro o no es una colada.
+  const q = String(inp.value || '').replace(/[^A-Za-z0-9 .\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (q.replace(/[^A-Za-z0-9]/g, '').length < 3) { showToast('Escribe al menos 3 letras o números de la colada', 'error'); return; }
+  _bscOcupado = true;
+  box.innerHTML = '<div class="abs-count" style="padding:18px">Buscando «' + opEsc(q) + '»…</div>';
+  try {
+    const r = await Promise.all([
+      _bscLeer('productos', 'id,codigo,descripcion,marca,colada,proveedor,stock_actual,activo', q, 'id'),
+      _bscLeer('kardex', 'id,fecha,tipo,cantidad,codigo_producto,descripcion_producto,colada,remision,op_numero,proveedor,factura,notas', q, 'fecha,id'),
+      _bscLeer('remisiones', 'id,remision,fecha,cliente,item,descripcion,cantidad,marca,colada,op_numero,cotizacion_id,oc', q, 'fecha,id'),
+      _bscLeer('op_items', 'id,op_id,item,descripcion,cantidad,despachada,colada,proveedor,remision,estado', q, 'op_id,id'),
+      _bscLeer('op_certificados', 'id,op_id,op_item_id,colada,nombre,tipo,archivo,subido_at', q, 'op_id,id')
+    ]);
+    const d = { q: q, prod: r[0], kdx: r[1], rem: r[2], opi: r[3], cert: r[4], ops: {}, firm: {}, firmOk: false };
+    // Las OP de esas líneas, para decir su número y cliente.
+    const ids = []; d.opi.concat(d.cert).forEach(x => { if (x.op_id && ids.indexOf(+x.op_id) < 0) ids.push(+x.op_id); });
+    if (ids.length) {
+      try { ((await absFetchTodo('ops?select=id,numero,cliente,estado&id=in.(' + ids.join(',') + ')&order=id')) || []).forEach(o => { d.ops[o.id] = o; }); }
+      catch (e) { console.warn('[bsc] ops:', e && e.message); }
+    }
+    // Remisiones firmadas ya subidas (v384). Si la tabla no existe, simplemente no se muestra.
+    const rems = []; d.rem.forEach(x => { if (x.remision && rems.indexOf(x.remision) < 0) rems.push(x.remision); });
+    if (rems.length) {
+      try {
+        ((await absFetchTodo('remision_soportes?select=id,remision,ruta,nombre&anulado=is.false&remision=in.('
+          + rems.map(x => encodeURIComponent('"' + x + '"')).join(',') + ')&order=id')) || [])
+          .forEach(s => { (d.firm[s.remision] = d.firm[s.remision] || []).push(s); });
+        d.firmOk = true;
+      } catch (e) { console.warn('[bsc] firmadas:', e && e.message); }
+    }
+    [d.prod, d.kdx, d.rem, d.opi, d.cert].forEach(l => l.forEach(x => { x._ex = _bscExacta(x.colada, q); }));
+    _bscUlt = d;
+    _bscPintar(d);
+  } catch (e) {
+    box.innerHTML = '<div class="abs-count" style="padding:18px;color:#fc8181">No se pudo buscar: ' + opEsc(e && e.message || e) + '</div>';
+  } finally { _bscOcupado = false; }
+}
+function _bscTabla(titulo, cols, filas) {
+  if (!filas.length) return '';
+  return '<div style="margin-top:18px"><div class="config-title" style="margin:0 0 8px;font-size:14px">' + titulo + '</div>'
+    + '<div class="abs-table-wrap"><table class="abs-table"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>'
+    + filas.join('') + '</tbody></table></div></div>';
+}
+function _bscCol(x) {
+  return opEsc(x.colada || '') + (x._ex ? '' : ' <span class="abs-count" title="La colada buscada es solo una parte de este texto">(contiene)</span>');
+}
+function _bscPintar(d) {
+  const box = document.getElementById('bsc-res'); if (!box) return;
+  const total = d.prod.length + d.kdx.length + d.rem.length + d.opi.length + d.cert.length;
+  if (!total) {
+    box.innerHTML = '<div class="abs-count" style="padding:18px">No hay ningún registro con la colada «' + opEsc(d.q)
+      + '» en inventario, kardex, remisiones, órdenes de pedido ni certificados.</div>';
+    return;
+  }
+  const ex = l => l.filter(x => x._ex);
+  // ── Resumen y avisos (solo con coincidencias exactas) ──
+  const esCorr = k => /^CORR-/i.test(String(k.remision || ''));
+  let entra = 0, sale = 0;
+  ex(d.kdx).forEach(k => {
+    const c = +k.cantidad || 0, t = String(k.tipo || '').toUpperCase();
+    if (t === 'ENTRADA') { if (esCorr(k)) sale -= c; else entra += c; }
+    else if (t === 'SALIDA') { if (esCorr(k)) entra -= c; else sale += c; }
+  });
+  const remTot = ex(d.rem).reduce((s, x) => s + (+x.cantidad || 0), 0);
+  const stock = ex(d.prod).reduce((s, x) => s + (+x.stock_actual || 0), 0);
+  const mats = {};
+  ex(d.prod).forEach(x => { mats[_bscClave(x.descripcion)] = _bscDesc(x.descripcion); });
+  ex(d.kdx).forEach(x => { mats[_bscClave(x.descripcion_producto)] = mats[_bscClave(x.descripcion_producto)] || _bscDesc(x.descripcion_producto); });
+  ex(d.rem).forEach(x => { mats[_bscClave(x.descripcion)] = mats[_bscClave(x.descripcion)] || _bscDesc(x.descripcion); });
+  ex(d.opi).forEach(x => { mats[_bscClave(x.descripcion)] = mats[_bscClave(x.descripcion)] || _bscDesc(x.descripcion); });
+  const lm = Object.keys(mats).filter(Boolean).map(k => mats[k]);
+  const provs = {}; ex(d.kdx).concat(ex(d.prod), ex(d.opi)).forEach(x => { const p = String(x.proveedor || '').trim().toUpperCase(); if (p) provs[p] = 1; });
+  const clis = {}; ex(d.rem).forEach(x => { const c = String(x.cliente || '').trim().toUpperCase(); if (c) clis[c] = 1; });
+  const avisos = [];
+  // Una misma colada puede venir en varias bridas, codos o tees: NO es un aviso, es un dato.
+  if (remTot > 0 && entra <= 0) avisos.push('Hay <b>' + _bscNum(remTot) + '</b> en remisiones y <b>ninguna entrada</b> a bodega registrada con esta colada.');
+  else if (remTot > entra + 0.001) avisos.push('En remisiones figura <b>' + _bscNum(remTot) + '</b> y a bodega solo entró <b>' + _bscNum(entra) + '</b> con esta colada'
+    + (lm.length > 1 ? ' (la suma junta los ' + lm.length + ' materiales de la colada)' : '') + '.');
+  if (sale > entra + 0.001 && entra > 0) avisos.push('El kardex registra más salidas (<b>' + _bscNum(sale) + '</b>) que entradas (<b>' + _bscNum(entra) + '</b>).');
+  const sinFirma = []; ex(d.rem).forEach(x => { if (d.firmOk && !d.firm[x.remision] && typeof _opFirmSeExige === 'function' && _opFirmSeExige(x.fecha) && sinFirma.indexOf(x.remision) < 0) sinFirma.push(x.remision); });
+  if (sinFirma.length) avisos.push('Falta la remisión firmada de <b>' + sinFirma.map(opEsc).join('</b>, <b>') + '</b>.');
+  const dato = (t, v) => '<div style="min-width:150px"><div class="abs-count">' + t + '</div><div style="font-size:15px;font-weight:700">' + v + '</div></div>';
+  let h = '<div style="display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px;border:1px solid var(--border);border-radius:10px">'
+    + dato('Colada', opEsc(d.q))
+    + dato('Proveedor', Object.keys(provs).map(opEsc).join(' · ') || '—')
+    + dato('Entró a bodega', _bscNum(entra))
+    + dato('En remisiones', _bscNum(remTot))
+    + dato('Queda en bodega', _bscNum(stock))
+    + dato('Cliente', Object.keys(clis).map(opEsc).join(' · ') || '—')
+    + '</div>';
+  if (lm.length) h += '<div style="margin-top:10px"><span class="abs-count">' + (lm.length > 1 ? 'Esta colada cubre ' + lm.length + ' materiales:' : 'Material:') + '</span><br>' + lm.slice(0, 6).map(opEsc).join('<br>')
+    + (lm.length > 6 ? '<br>… y ' + (lm.length - 6) + ' más' : '') + '</div>';
+  if (avisos.length) h += '<div style="margin-top:12px;padding:10px 14px;border-radius:8px;background:rgba(236,201,75,.10);border:1px solid rgba(236,201,75,.5)">'
+    + '<b>⚠ Para revisar</b><ul style="margin:6px 0 0 18px;padding:0">' + avisos.map(a => '<li>' + a + '</li>').join('') + '</ul></div>';
+  const parc = total - (ex(d.prod).length + ex(d.kdx).length + ex(d.rem).length + ex(d.opi).length + ex(d.cert).length);
+  if (parc) h += '<div class="abs-count" style="margin-top:8px">' + parc + ' registro(s) solo <i>contienen</i> «' + opEsc(d.q)
+    + '» dentro de otra colada: salen en las tablas marcados «(contiene)» y no entran en las sumas.</div>';
+  const ord = l => l.slice().sort((a, b) => (b._ex ? 1 : 0) - (a._ex ? 1 : 0));
+  // ── 1 · Compra / entrada ──
+  h += _bscTabla('1 · Compra y entrada a bodega', ['Fecha', 'Cant.', 'Material', 'Proveedor', 'Factura', 'Para la OP', 'Colada'],
+    ord(d.kdx.filter(k => String(k.tipo || '').toUpperCase() === 'ENTRADA')).map(k => '<tr><td>' + _bscFecha(k.fecha) + '</td><td>' + _bscNum(k.cantidad)
+      + (esCorr(k) ? ' <span class="abs-count">(reversa ' + opEsc(k.remision) + ')</span>' : '') + '</td><td>' + opEsc(_bscDesc(k.descripcion_producto)) + '<br><span class="abs-count">' + opEsc(k.codigo_producto || '') + '</span></td><td>'
+      + opEsc(k.proveedor || '—') + '</td><td>' + opEsc(k.factura || '—') + '</td><td>' + opEsc(k.op_numero || '—') + '</td><td>' + _bscCol(k) + '</td></tr>'));
+  // ── 2 · Bodega ──
+  h += _bscTabla('2 · En bodega hoy', ['Código', 'Material', 'Marca', 'Proveedor', 'Existencia', 'Colada'],
+    ord(d.prod).map(p => '<tr><td>' + opEsc(p.codigo || '') + (p.activo === false ? ' <span class="abs-count">(archivado)</span>' : '') + '</td><td>' + opEsc(_bscDesc(p.descripcion))
+      + '</td><td>' + opEsc(p.marca || '—') + '</td><td>' + opEsc(p.proveedor || '—') + '</td><td><b>' + _bscNum(p.stock_actual) + '</b></td><td>' + _bscCol(p) + '</td></tr>'));
+  // ── 3 · Órdenes de pedido ──
+  h += _bscTabla('3 · Órdenes de pedido', ['OP', 'Cliente', 'Estado', 'Ítem', 'Material', 'Pedido', 'Entregado', 'Proveedor', 'Remisión', 'Colada'],
+    ord(d.opi).map(i => { const o = d.ops[i.op_id] || {};
+      return '<tr><td>' + opEsc(o.numero || ('#' + i.op_id)) + '</td><td>' + opEsc(o.cliente || '—') + '</td><td>' + opEsc(o.estado || '—') + '</td><td>' + opEsc(i.item == null ? '' : i.item)
+        + '</td><td>' + opEsc(_bscDesc(i.descripcion)) + '</td><td>' + _bscNum(i.cantidad) + '</td><td>' + _bscNum(i.despachada) + '</td><td>' + opEsc(i.proveedor || '—')
+        + '</td><td>' + opEsc(i.remision || '—') + '</td><td>' + _bscCol(i) + '</td></tr>'; }));
+  // ── 4 · Entregas ──
+  h += _bscTabla('4 · Entregas al cliente (remisiones)', ['Remisión', 'Fecha', 'Cliente', 'Cant.', 'Material', 'OP', 'Firmada', 'Colada'],
+    ord(d.rem).map(x => { const f = d.firm[x.remision] || [];
+      const firma = f.length ? f.map(s => s.ruta === 'sin-archivo' ? '<span class="abs-count">sin firmada (excepción)</span>'
+          : '<button class="btn btn-ghost" style="padding:2px 8px;font-size:11px" data-ruta="' + opEsc(s.ruta) + '" onclick="opFirmVer(this)">👁 Ver</button>').join(' ')
+        : '<span class="abs-count">—</span>';
+      return '<tr><td><b>' + opEsc(x.remision || '') + '</b></td><td>' + _bscFecha(x.fecha) + '</td><td>' + opEsc(x.cliente || '—') + '</td><td>' + _bscNum(x.cantidad)
+        + '</td><td>' + opEsc(_bscDesc(x.descripcion)) + '</td><td>' + opEsc(x.op_numero || '—') + '</td><td>' + firma + '</td><td>' + _bscCol(x) + '</td></tr>'; }));
+  // ── 5 · Salidas de kardex ──
+  h += _bscTabla('5 · Salidas de bodega (kardex)', ['Fecha', 'Cant.', 'Material', 'Remisión', 'OP', 'Colada'],
+    ord(d.kdx.filter(k => String(k.tipo || '').toUpperCase() !== 'ENTRADA')).map(k => '<tr><td>' + _bscFecha(k.fecha) + '</td><td>' + _bscNum(k.cantidad) + '</td><td>'
+      + opEsc(_bscDesc(k.descripcion_producto)) + '</td><td>' + opEsc(k.remision || '—') + '</td><td>' + opEsc(k.op_numero || '—') + '</td><td>' + _bscCol(k) + '</td></tr>'));
+  // ── 6 · Certificados ──
+  h += _bscTabla('6 · Certificados marcados en la OP', ['OP', 'Cliente', 'Certificado', 'Tipo', 'Fecha', 'Colada'],
+    ord(d.cert).map(c => { const o = d.ops[c.op_id] || {};
+      return '<tr><td>' + opEsc(o.numero || ('#' + c.op_id)) + '</td><td>' + opEsc(o.cliente || '—') + '</td><td>' + opEsc(c.nombre || '—') + '</td><td>' + opEsc(c.tipo || '—')
+        + '</td><td>' + _bscFecha(c.subido_at) + '</td><td>' + _bscCol(c) + '</td></tr>'; }));
+  box.innerHTML = h;
+}
+// Todo lo encontrado, en una hoja, para enviarlo o archivarlo.
+function bscExcel() {
+  const d = _bscUlt;
+  if (!d) { showToast('Primero busca una colada', 'error'); return; }
+  if (typeof XLSX === 'undefined') { showToast('No cargó la librería de Excel. Recarga la página.', 'error'); return; }
+  const f = [['Paso', 'Fecha', 'Colada', 'Coincidencia', 'Material', 'Cantidad', 'Proveedor', 'Cliente', 'OP', 'Remisión', 'Factura', 'Detalle']];
+  const co = x => x._ex ? 'exacta' : 'contiene';
+  d.kdx.forEach(k => f.push([String(k.tipo || '').toUpperCase() === 'ENTRADA' ? '1 Entrada a bodega' : '5 Salida de bodega', String(k.fecha || '').slice(0, 10), k.colada, co(k),
+    _bscDesc(k.descripcion_producto), +k.cantidad || 0, k.proveedor || '', '', k.op_numero || '', k.remision || '', k.factura || '', k.codigo_producto || '']));
+  d.prod.forEach(p => f.push(['2 En bodega', '', p.colada, co(p), _bscDesc(p.descripcion), +p.stock_actual || 0, p.proveedor || '', '', '', '', '', p.codigo || '']));
+  d.opi.forEach(i => { const o = d.ops[i.op_id] || {}; f.push(['3 Orden de pedido', '', i.colada, co(i), _bscDesc(i.descripcion), +i.cantidad || 0, i.proveedor || '', o.cliente || '',
+    o.numero || '', i.remision || '', '', 'entregado ' + (+i.despachada || 0) + ' · ' + (o.estado || '')]); });
+  d.rem.forEach(x => f.push(['4 Entrega al cliente', String(x.fecha || '').slice(0, 10), x.colada, co(x), _bscDesc(x.descripcion), +x.cantidad || 0, '', x.cliente || '',
+    x.op_numero || '', x.remision || '', '', (d.firm[x.remision] || []).length ? 'con remisión firmada' : 'sin remisión firmada']));
+  d.cert.forEach(c => { const o = d.ops[c.op_id] || {}; f.push(['6 Certificado', String(c.subido_at || '').slice(0, 10), c.colada, co(c), c.nombre || '', '', '', o.cliente || '', o.numero || '', '', '', c.tipo || '']); });
+  const ws = XLSX.utils.aoa_to_sheet(f);
+  ws['!cols'] = [20, 11, 20, 11, 60, 10, 22, 26, 15, 12, 14, 30].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Trazabilidad');
+  XLSX.writeFile(wb, 'Trazabilidad_colada_' + d.q.replace(/[^A-Za-z0-9_-]+/g, '_') + '.xlsx');
 }
 
 // 29-sep-2026 · N° del ítem en la COTIZACIÓN para cada línea de la OP (por el
