@@ -7938,60 +7938,6 @@
   "fecha_comprometida": "2026-10-21"
  },
  {
-  "id": 243,
-  "numero": "OP-2026-0249",
-  "cotizacion_id": "LM2595",
-  "oc_cliente": "LM2595",
-  "oc_archivo": null,
-  "cliente": "ELAWA S.A.S",
-  "estado": "aprobada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-12-09T17:16:22.103+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 3118325,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-09T16:13:38.526526+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-09T17:16:17.859667+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-10"
- },
- {
   "id": 183,
   "numero": "OP-2026-0189",
   "cotizacion_id": "LM2436-1",
@@ -8324,60 +8270,6 @@
   "fecha_comprometida": "2026-11-24"
  },
  {
-  "id": 246,
-  "numero": "OP-2026-0254",
-  "cotizacion_id": "LM2613",
-  "oc_cliente": "OC-27176",
-  "oc_archivo": null,
-  "cliente": "CODIFER",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 50652000,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-09T17:18:16.910967+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-09T17:27:35.522785+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-10"
- },
- {
   "id": 159,
   "numero": "OP-2026-0165",
   "cotizacion_id": "LM2266-1",
@@ -8430,6 +8322,114 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-11-18"
+ },
+ {
+  "id": 246,
+  "numero": "OP-2026-0254",
+  "cotizacion_id": "LM2613",
+  "oc_cliente": "OC-27176",
+  "oc_archivo": null,
+  "cliente": "CODIFER",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-10T02:38:27.747+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 50652000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-09T17:18:16.910967+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-10T02:57:56.191601+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-10"
+ },
+ {
+  "id": 243,
+  "numero": "OP-2026-0249",
+  "cotizacion_id": "LM2595",
+  "oc_cliente": "LM2595",
+  "oc_archivo": null,
+  "cliente": "ELAWA S.A.S",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-09T17:16:22.103+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 3118325,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-09T16:13:38.526526+00:00",
+  "updated_by": "Andrea",
+  "updated_at": "2026-12-10T03:08:14.933628+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-10T03:08:12.938+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "NICOLAS",
+  "fecha_comprometida": "2026-12-10"
  },
  {
   "id": 177,
@@ -11858,6 +11858,60 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-11"
+ },
+ {
+  "id": 247,
+  "numero": "OP-2026-0255",
+  "cotizacion_id": "LM2639",
+  "oc_cliente": "OC-0000000533",
+  "oc_archivo": null,
+  "cliente": "RCH CONSTRUCTORES",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 1109181,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-10T17:29:22.652858+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-10T17:29:49.621367+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-13"
  },
  {
   "id": 237,
