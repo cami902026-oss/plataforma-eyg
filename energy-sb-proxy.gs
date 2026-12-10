@@ -60,7 +60,8 @@ const SB_TABLAS = ['productos','kardex','familias','conteos','conteo_items',
                    'contratos_marco','contratos_consumos',
                    'fe_productos','fe_kardex','fe_clientes','fe_pedidos','fe_pedido_items',
                    'fe_remisiones','fe_remision_items',   // 🔧 Ferrenergy (20-oct-2026)   // contratos marco (9-oct-2026)
-                   'portal_cuentas','portal_documentos'];   // 🔗 Portal de vinculación (22-oct-2026). portal_credenciales NO: solo por _handlePortal
+                   'portal_cuentas','portal_documentos',
+                   'remision_soportes'];   // ✍️ remisión firmada (9-dic-2026) ·   // 🔗 Portal de vinculación (22-oct-2026). portal_credenciales NO: solo por _handlePortal
 
 // Funciones del servidor invocables (rpc/<nombre>). Una por una a propósito:
 // un comodín aquí deja expuesta cualquier función de la base.
@@ -93,6 +94,7 @@ function doPost(e) {
     if (!_autorizado(body)) return _json({ error: 'No autorizado' });
     if (!_dentroDelLimite()) return _json({ error: 'Límite de peticiones excedido, intenta en un momento' });
     if (body.sb && typeof body.sb === 'object') return _handleSupabaseWrite(body.sb);
+    if (body.soporte && typeof body.soporte === 'object') return _handleSoporte(body.soporte);   // ✍️ remisión firmada (9-dic-2026)
     if (body.portal && typeof body.portal === 'object') return _handlePortal(body.portal);   // 🔗 Portal de vinculación (22-oct-2026)
     // A propósito no atiende ni `messages` (Claude) ni `file` (GitHub): si este
     // carril aceptara subidas grandes volvería a ser el cuello de botella que vino
@@ -107,7 +109,7 @@ function doGet() {
   return _json({
     ok: true,
     service: 'ENERGY proxy Supabase (carril rápido)',
-    handles: ['supabase-write','portal'],
+    handles: ['supabase-write','portal','soporte'],
     sbListo: !!PROPS.getProperty('SUPABASE_SECRET'),
     minWriteVersion: parseInt(PROPS.getProperty('MIN_WRITE_VERSION')) || 0
   });
@@ -378,4 +380,39 @@ function _handlePortal(p) {
   }
 
   return _json({ ok: false, error: 'Acción de portal desconocida: ' + accion });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ✍️ REMISIÓN FIRMADA EN LA OP (9-dic-2026) — body.soporte = {accion, ...}
+// La plataforma guarda la foto o el PDF de la remisión firmada por el cliente.
+// El archivo NO pasa por Apps Script: aquí solo se emite la URL firmada de subida
+// (y la de ver, 10 minutos) del bucket privado `remisiones`. La fila que dice qué
+// archivo es de qué remisión la escribe la plataforma en `remision_soportes`, por
+// el carril de siempre. Va con el SHARED_SECRET como todo lo demás.
+// Este bloque está IGUAL en energy-proxy.gs y en energy-sb-proxy.gs.
+// ═══════════════════════════════════════════════════════════════════════════
+var SOPORTE_BUCKET = 'remisiones';
+var SOPORTE_MAX_BYTES = 4 * 1024 * 1024;
+var SOPORTE_REM = /^[A-Za-z0-9][A-Za-z0-9-]{1,24}$/;
+function _handleSoporte(p) {
+  if (!_ptKey()) return _json({ ok: false, error: 'SUPABASE_SECRET no configurada en Propiedades del script' });
+  var accion = String(p.accion || ''), r;
+  if (accion === 'subir_url') {
+    var rem = String(p.remision || '').trim();
+    if (!SOPORTE_REM.test(rem)) return _json({ ok: false, error: 'Número de remisión no válido.' });
+    if (PORTAL_MIMES.indexOf(String(p.mime || '')) < 0) return _json({ ok: false, error: 'Solo se aceptan PDF, JPG o PNG.' });
+    if (!(+p.tamano > 0) || +p.tamano > SOPORTE_MAX_BYTES) return _json({ ok: false, error: 'El archivo debe pesar máximo 4 MB.' });
+    var ruta = rem + '/' + Date.now() + '_' + _ptSafeName(p.nombre).replace(/\.{2,}/g, '.');   // sin «..»: ver_url las rechaza
+    r = _ptStorage('object/upload/sign/' + SOPORTE_BUCKET + '/' + ruta, 'post', {});
+    if (r.status >= 300 || !r.data || !r.data.url) return _json({ ok: false, error: 'No se pudo preparar la subida (' + r.status + '): ' + JSON.stringify(r.data).slice(0, 160) });
+    return _json({ ok: true, ruta: ruta, subirUrl: _ptBase() + '/storage/v1' + r.data.url, bucket: SOPORTE_BUCKET });
+  }
+  if (accion === 'ver_url') {
+    var ruta2 = String(p.ruta || ''), partes = ruta2.split('/');
+    if (partes.length !== 2 || !SOPORTE_REM.test(partes[0]) || !/^[A-Za-z0-9._-]{1,120}$/.test(partes[1]) || ruta2.indexOf('..') >= 0) return _json({ ok: false, error: 'Ruta inválida.' });
+    r = _ptStorage('object/sign/' + SOPORTE_BUCKET + '/' + ruta2, 'post', { expiresIn: 600 });
+    if (r.status >= 300 || !r.data || !r.data.signedURL) return _json({ ok: false, error: 'No se pudo firmar la descarga (' + r.status + ').' });
+    return _json({ ok: true, url: _ptBase() + '/storage/v1' + r.data.signedURL });
+  }
+  return _json({ ok: false, error: 'Acción de soporte desconocida: ' + accion });
 }

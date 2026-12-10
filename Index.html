@@ -996,6 +996,23 @@ body.fe-mode .fe-tag.blue { background:#dbeafe; color:#1e3a8a; }
 }
 #page-op .op-falta-aviso b{ color:#90cdf4; }
 #page-op .op-falta-aviso ul{ margin:6px 0 0 18px;padding:0; }
+/* v384 — remisión firmada por el cliente. Morado, para no confundirse con «falta
+   entregar» (azul), «por enviar» (ámbar) ni el atraso (rojo). */
+#page-op .op-chip-firma{
+  display:inline-block;margin-left:6px;padding:2px 8px;border-radius:2px;
+  font-family:var(--op-mono);font-size:10.5px;font-weight:700;letter-spacing:.02em;
+  background:rgba(159,122,234,.16);border:1px solid rgba(159,122,234,.55);color:#d6bcfa;
+}
+#page-op .op-firma-caja{
+  margin:12px 0;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.5;
+  background:rgba(159,122,234,.08);border:1px solid rgba(159,122,234,.40);color:#e9d8fd;
+}
+#page-op .op-firma-caja b{ color:#d6bcfa; }
+#page-op .op-firma-fila{ display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid rgba(159,122,234,.22); }
+#page-op .op-firma-fila .op-firma-rem{ min-width:150px;font-family:var(--op-mono);font-weight:700; }
+#page-op .op-firma-btn{ padding:4px 10px;border-radius:3px;font-size:12px;cursor:pointer;background:rgba(159,122,234,.18);border:1px solid rgba(159,122,234,.6);color:inherit; }
+#page-op .op-firma-btn:disabled{ opacity:.5;cursor:wait; }
+html.tema-claro body:not(.fe-mode) #page-op .op-chip-firma, html.tema-claro body:not(.fe-mode) #page-op .op-firma-caja, html.tema-claro body:not(.fe-mode) #page-op .op-firma-caja b { color:#553c9a; }
 html.tema-claro body:not(.fe-mode) #page-op .op-chip-falta, html.tema-claro body:not(.fe-mode) #page-op .op-falta-aviso, html.tema-claro body:not(.fe-mode) #page-op .op-falta-aviso b { color:#1a4f8a; }
 /* La desviación técnica, a la vista en la línea. Apagada mientras esté vacía para
    no competir con la descripción; en ámbar cuando hay algo que el proveedor tiene
@@ -30273,6 +30290,7 @@ function opRenderLista() {
       // el cliente esperando. Se ve desde la lista, sin abrir la OP.
       + (o._porEnviar ? '<span class="op-chip-envio">📦 Por enviar</span>' : '')
       + _opFaltaChip(o)
+      + _opFirmChip(o)
       + (o.enviada_at ? '<span class="op-nota">🚚 ' + opEsc(_opEnvioTxt(o)) + '</span>' : '')
       // Quieta más días de la cuenta. Lo que espera fabricación no cuenta hasta
       // su fecha comprometida, si no la bandera saldría en todas y no diría nada.
@@ -30532,6 +30550,8 @@ function opRenderItems() {
   if (!tb) return;
   // v382 — aviso de «falta entregar». Envuelto: si falla, la tabla se dibuja igual.
   try { _opFaltaAviso(); } catch (e) { console.warn('[op] aviso falta entregar:', e && e.message); }
+  // v384 — remisiones firmadas. Envuelto: si falla, la tabla se dibuja igual.
+  try { _opFirmCaja(); } catch (e) { console.warn('[op] remision firmada:', e && e.message); }
   if (!op_currentItems.length) {
     tb.innerHTML = '<div class="op-vacio"><strong>Esta OP no tiene material</strong>Vuelve a crearla desde la cotización.</div>';
     document.getElementById('op-balanza').innerHTML = '';
@@ -30686,6 +30706,7 @@ async function opCargar(avisar) {
     }
     opRenderLista();
     _opCargarFaltantes();
+    _opFirmCargarLista();
     if (avisar) showToast('✅ ' + op_lista.length + ' OP cargadas', 'success');
   } catch (e) {
     console.error('[op] cargar', e);
@@ -33863,6 +33884,284 @@ function _opFaltaAviso() {
     + '<ul>' + fal.map(i => '<li>' + opEsc(_opFaltaLinea(i))
         + ' <span style="opacity:.75">(pedido ' + opEsc(_opFaltaNum(i.cantidad)) + ' · entregado '
         + opEsc(_opFaltaNum(i.despachada)) + ')</span></li>').join('') + '</ul>';
+}
+
+// ═══ v384 (9-dic-2026) · REMISIÓN FIRMADA EN LA OP ═══════════════════════════
+// Pedido de Andrea: guardar en cada OP la foto o el PDF de la remisión firmada
+// por el cliente, para encontrarla rápido. La suben bodega (Yesid), Alexandra o
+// Andrea, desde un archivo del PC o con la cámara. Una remisión puede tener
+// varias hojas. Nada se borra: lo subido por error se anula y queda el registro.
+// Es ADITIVO: tabla nueva `remision_soportes` + bucket privado `remisiones`. Si
+// la tabla todavía no existe (falta correr la migración), todo este bloque se
+// queda callado y la OP se ve exactamente como antes.
+// La fotografía se reduce en el navegador (~300 KB) antes de subir, para no
+// llenar el almacenamiento. El archivo va directo a Supabase Storage con una URL
+// firmada que entrega el proxy (acción `soporte`).
+// Se pide la firmada solo a remisiones con fecha desde OP_FIRM_DESDE; las
+// anteriores se pueden subir, pero no se marcan como faltantes.
+const OP_FIRM_DESDE = '2026-12-10';
+const OP_FIRM_MAX = 4 * 1024 * 1024;
+const OP_FIRM_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
+var _opFirmListo = null;      // null = sin probar · true = la tabla existe · false = todavía no
+var _opFirmOp = null, _opFirmObj = null, _opFirmRems = [], _opFirmSop = [], _opFirmOcupado = false;
+var _opFirmSonda = null, _opFirmCargando = null;
+function _opFirmYo() { return String((currentUser && (currentUser.email || '')) || '').toLowerCase(); }
+function opFirmPuedeSubir() { return ['yesid', 'alexandra', 'andrea'].includes(_opFirmYo()); }
+function _opFirmHoy() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// ¿A esta remisión ya se le debe pedir la firmada? Desde la fecha de corte y con la entrega ya cumplida.
+function _opFirmSeExige(fecha) {
+  const f = String(fecha || '').slice(0, 10);
+  return !!f && f >= OP_FIRM_DESDE && f <= _opFirmHoy();
+}
+async function _opFirmProbar() {
+  if (_opFirmListo !== null) return _opFirmListo;
+  if (!_opFirmSonda) _opFirmSonda = (async function () {       // una sola sonda aunque la pidan varios a la vez
+    try { await absFetch('remision_soportes?select=id&limit=1'); _opFirmListo = true; }
+    catch (e) { _opFirmListo = false; console.info('[op] remisión firmada: todavía sin activar (' + (e && e.message || '').slice(0, 60) + ')'); }
+    return _opFirmListo;
+  })();
+  return _opFirmSonda;
+}
+// Habla con el proxy (carril rápido y luego el unificado), igual que el portal.
+async function _opFirmProxy(accion, datos) {
+  const carriles = [_sbProxyURL(), _ghWriteProxyURL()].filter(Boolean).filter((u, i, a) => a.indexOf(u) === i);
+  let ultimo = 'sin proxy configurado';
+  for (const u of carriles) {
+    try {
+      const r = await _fetchT(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ secret: _proxySecret(), soporte: Object.assign({ accion }, datos || {}) }), redirect: 'follow' }, 40000);
+      const t = await r.text(); let j; try { j = JSON.parse(t); } catch (_) { ultimo = 'respuesta no válida del proxy'; continue; }
+      // Un proxy sin actualizar no conoce `soporte` y responde un error sin `ok`: se prueba el otro carril.
+      if (j && !('ok' in j)) { ultimo = 'el proxy todavía no tiene activado el guardado de archivos'; continue; }
+      return j;
+    } catch (e) { ultimo = e.name === 'AbortError' ? 'el proxy no respondió a tiempo' : e.message; }
+  }
+  return { ok: false, error: 'No se pudo: ' + ultimo };
+}
+// ── La etiqueta de la lista ──────────────────────────────────────────────────
+function _opFirmChip(o) {
+  try {
+    const f = (o && o._firmFalta) || [];
+    if (!f.length) return '';
+    const corto = f.slice(0, 3).join(' · ') + (f.length > 3 ? ' · +' + (f.length - 3) : '');
+    return '<span class="op-chip-firma" title="' + opEsc('Falta subir la remisión firmada por el cliente: ' + f.join(' · '))
+      + '">✍️ Falta firmada: ' + opEsc(corto) + '</span>';
+  } catch (e) { return ''; }
+}
+async function _opFirmCargarLista() {
+  try {
+    if (!(await _opFirmProbar())) return;
+    const rems = (await absFetchTodo('remisiones?select=id,remision,fecha,op_numero&op_numero=not.is.null&fecha=gte.'
+      + OP_FIRM_DESDE + '&order=id')) || [];
+    const sop = rems.length ? ((await absFetchTodo('remision_soportes?select=id,remision&anulado=is.false&order=id')) || []) : [];
+    const con = {}; sop.forEach(x => { con[x.remision] = 1; });
+    const por = {};
+    rems.forEach(r => {
+      if (!r.remision || con[r.remision] || !_opFirmSeExige(r.fecha)) return;
+      const l = (por[r.op_numero] = por[r.op_numero] || []);
+      if (!l.includes(r.remision)) l.push(r.remision);
+    });
+    let cambio = false;
+    (op_lista || []).forEach(o => {
+      const n = (!OP_ARCHIVADAS.includes(o.estado) && por[o.numero]) || [];
+      if (String(o._firmFalta || []) !== String(n)) cambio = true;
+      o._firmFalta = n;
+    });
+    if (!cambio) return;
+    // No se redibuja si alguien está escribiendo una observación en la lista.
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('op-obs-inp')) return;
+    const v = document.getElementById('op-view-editor');
+    if (v && v.style.display !== 'none') return;
+    opRenderLista();
+  } catch (e) { console.warn('[op] falta firmada:', e && e.message); }
+}
+// ── La caja dentro de la orden, encima del material ─────────────────────────
+function _opFirmCaja() {
+  const o = op_current;
+  if (!o || !o.numero || _opFirmListo === false) { const b = document.getElementById('op-firma-caja'); if (b) b.style.display = 'none'; return; }
+  // La caché vale solo para ESTA apertura de la orden (opAbrir crea un objeto nuevo):
+  // al reabrirla se vuelve a leer, por si otra persona subió la firmada mientras tanto.
+  if (_opFirmObj === o && _opFirmOp === o.numero && _opFirmListo === true) { _opFirmPintar(); return; }
+  if (_opFirmCargando === o) return;                         // ya se está leyendo
+  const b0 = document.getElementById('op-firma-caja'); if (b0) b0.style.display = 'none';
+  _opFirmCargarOp();
+}
+async function _opFirmCargarOp() {
+  const o = op_current; if (!o || !o.numero) return;
+  const num = o.numero;
+  _opFirmCargando = o;
+  try {
+    if (!(await _opFirmProbar())) return;
+    const filas = (await absFetchTodo('remisiones?select=id,remision,fecha&op_numero=eq.' + encodeURIComponent(num) + '&order=id')) || [];
+    const mapa = {}, lista = [];
+    filas.forEach(r => { if (r.remision && !mapa[r.remision]) { mapa[r.remision] = 1; lista.push({ remision: r.remision, fecha: r.fecha }); } });
+    const sop = lista.length ? ((await absFetchTodo('remision_soportes?select=*&anulado=is.false&remision=in.('
+      + lista.map(r => encodeURIComponent('"' + r.remision + '"')).join(',') + ')&order=id')) || []) : [];
+    if (!op_current || op_current.numero !== num) return;      // ya abrieron otra orden
+    _opFirmOp = num; _opFirmObj = op_current; _opFirmRems = lista; _opFirmSop = sop;
+    _opFirmPintar();
+  } catch (e) { console.warn('[op] remision firmada:', e && e.message); }
+  finally { if (_opFirmCargando === o) _opFirmCargando = null; }
+}
+function _opFirmPintar() {
+  const tb = document.getElementById('op-items-tbody');
+  const libro = tb && tb.parentNode;
+  if (!libro || !libro.parentNode) return;
+  let box = document.getElementById('op-firma-caja');
+  const o = op_current;
+  if (!o || _opFirmOp !== o.numero || !_opFirmRems.length) { if (box) box.style.display = 'none'; return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'op-firma-caja'; box.className = 'op-firma-caja';
+    libro.parentNode.insertBefore(box, libro);
+  }
+  box.style.display = '';
+  const puede = opFirmPuedeSubir(), yo = _opFirmYo(), dis = _opFirmOcupado ? ' disabled' : '';
+  const filas = _opFirmRems.map(r => {
+    const mias = _opFirmSop.filter(x => x.remision === r.remision);
+    const rem = ' data-rem="' + opEsc(r.remision) + '"';
+    let estado;
+    if (mias.length) {
+      estado = mias.map(x => {
+        const quita = (yo === 'andrea' || yo === String(x.subido_por || '').toLowerCase())
+          ? ' <button class="op-firma-btn" title="Anular (no se borra, queda el registro)" data-id="' + (+x.id) + '" onclick="opFirmAnular(this)"' + dis + '>✕</button>' : '';
+        if (x.ruta === 'sin-archivo')
+          return '<span title="' + opEsc('Marcado por ' + (x.subido_por || '') + ': ' + (x.nota || '')) + '">🚫 Sin firmada: ' + opEsc(x.nota || '') + '</span>' + quita;
+        return '<button class="op-firma-btn" title="' + opEsc((x.nombre || '') + ' · subió ' + (x.subido_por || '') + ' · ' + String(x.subido_at || '').slice(0, 10))
+          + '" data-ruta="' + opEsc(x.ruta) + '" onclick="opFirmVer(this)">👁 Ver firmada</button>' + quita;
+      }).join(' ');
+    } else {
+      estado = _opFirmSeExige(r.fecha) ? '<b>⚠ Falta la firmada</b>' : '<span style="opacity:.75">Sin firmada</span>';
+    }
+    const botones = puede
+      ? '<button class="op-firma-btn"' + rem + ' onclick="opFirmElegir(this,0)"' + dis + '>📎 Subir archivo</button>'
+        + '<button class="op-firma-btn"' + rem + ' onclick="opFirmElegir(this,1)"' + dis + '>📷 Tomar foto</button>'
+        + ((yo === 'andrea' && !mias.length) ? '<button class="op-firma-btn"' + rem + ' onclick="opFirmSinArchivo(this)"' + dis + '>No hay firmada</button>' : '')
+      : '';
+    return '<div class="op-firma-fila"><span class="op-firma-rem">Remisión ' + opEsc(r.remision)
+      + (r.fecha ? ' <span style="opacity:.7;font-weight:400">' + opEsc(String(r.fecha).slice(0, 10)) + '</span>' : '') + '</span>'
+      + '<span style="flex:1;min-width:160px">' + estado + '</span>' + botones + '</div>';
+  }).join('');
+  box.innerHTML = '<b>✍️ Remisiones firmadas por el cliente</b>'
+    + (_opFirmOcupado ? ' <span style="opacity:.8">· subiendo…</span>' : '') + filas;
+}
+// ── Subir ───────────────────────────────────────────────────────────────────
+function opFirmElegir(btn, foto) {
+  if (!opFirmPuedeSubir() || _opFirmOcupado) return;
+  const rem = btn && btn.getAttribute('data-rem'); if (!rem) return;
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  if (foto) { inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); }
+  else { inp.accept = 'application/pdf,image/jpeg,image/png'; inp.multiple = true; }
+  inp.style.display = 'none';
+  inp.onchange = async function () {
+    const fs = Array.prototype.slice.call(inp.files || []);
+    try { if (inp.parentNode) inp.parentNode.removeChild(inp); } catch (_) { }
+    if (fs.length) await opFirmSubir(rem, fs);
+  };
+  inp.addEventListener('cancel', function () { try { if (inp.parentNode) inp.parentNode.removeChild(inp); } catch (_) { } });
+  document.body.appendChild(inp);
+  inp.click();
+}
+// La foto del celular pesa 3-6 MB: se reduce a 1800 px y JPG, que se lee igual de bien.
+function _opFirmReducir(file) {
+  return new Promise(function (res, rej) {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      try {
+        const m = 1800, k = Math.min(1, m / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(url); b ? res(b) : rej(new Error('no se pudo reducir la imagen')); }, 'image/jpeg', 0.72);
+      } catch (e) { URL.revokeObjectURL(url); rej(e); }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('el navegador no pudo leer la imagen')); };
+    img.src = url;
+  });
+}
+async function opFirmSubir(rem, archivos) {
+  if (!opFirmPuedeSubir()) { showToast('Solo bodega, Alexandra o Andrea suben la remisión firmada', 'error'); return; }
+  if (_opFirmOcupado) return;
+  const o = op_current; if (!o || !o.numero) return;
+  const num = o.numero;
+  _opFirmOcupado = true; _opFirmPintar();
+  let bien = 0;
+  try {
+    for (const file of archivos) {
+      let cuerpo = file, mime = String(file.type || ''), nombre = String(file.name || 'remision');
+      if (/^image\//.test(mime)) {
+        try {
+          const chico = await _opFirmReducir(file);
+          if (chico.size < file.size || !OP_FIRM_MIMES.includes(mime)) {
+            cuerpo = chico; mime = 'image/jpeg'; nombre = nombre.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg';
+          }
+        } catch (e) { console.warn('[op] reducir foto:', e && e.message); }
+      }
+      if (!OP_FIRM_MIMES.includes(mime)) { showToast('«' + nombre + '»: solo se aceptan PDF, JPG o PNG', 'error'); continue; }
+      if (!(cuerpo.size > 0) || cuerpo.size > OP_FIRM_MAX) { showToast('«' + nombre + '» pesa más de 4 MB. Escanéalo con menos resolución.', 'error'); continue; }
+      const u = await _opFirmProxy('subir_url', { remision: rem, nombre: nombre, mime: mime, tamano: cuerpo.size });
+      if (!u || !u.ok) { showToast('No se pudo subir: ' + ((u && u.error) || ''), 'error'); break; }
+      const r = await _fetchT(u.subirUrl, { method: 'PUT', headers: { 'apikey': ABS_KEY, 'Authorization': 'Bearer ' + ABS_KEY,
+        'Content-Type': mime, 'x-upsert': 'false' }, body: cuerpo }, 120000);
+      if (!r.ok) { showToast('El servidor de archivos respondió ' + r.status + '. Intenta de nuevo.', 'error'); break; }
+      await absFetch('remision_soportes', { method: 'POST', headers: { 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ remision: rem, op_numero: num, ruta: u.ruta, nombre: nombre.slice(0, 200), mime: mime,
+          tamano: cuerpo.size, subido_por: _opFirmYo() }) });
+      bien++;
+    }
+  } catch (e) {
+    showToast('No se pudo guardar la remisión firmada: ' + (e && e.message || ''), 'error');
+  } finally {
+    _opFirmOcupado = false;
+  }
+  if (bien) showToast('✅ Remisión ' + rem + ': ' + bien + (bien === 1 ? ' archivo guardado' : ' archivos guardados'), 'success');
+  await _opFirmRefrescar(num);
+}
+async function _opFirmRefrescar(num) {
+  if (op_current && op_current.numero === num) { _opFirmOp = null; _opFirmObj = null; await _opFirmCargarOp(); _opFirmPintar(); }
+  _opFirmCargarLista();
+}
+// Ver: el proxy firma una URL de 10 minutos. La ventana se abre ANTES de esperar
+// al proxy, o el bloqueador de ventanas emergentes la cierra.
+async function opFirmVer(btn) {
+  const ruta = btn && btn.getAttribute('data-ruta'); if (!ruta) return;
+  const w = window.open('', '_blank');
+  const r = await _opFirmProxy('ver_url', { ruta: ruta });
+  if (!r || !r.ok) { if (w) w.close(); showToast('No se pudo abrir: ' + ((r && r.error) || ''), 'error'); return; }
+  if (w) w.location.href = r.url; else window.open(r.url, '_blank');
+}
+// Anular: no borra nada. La fila queda marcada y el archivo sigue en su sitio.
+async function opFirmAnular(btn) {
+  const id = +(btn && btn.getAttribute('data-id')); if (!id || _opFirmOcupado) return;
+  const x = _opFirmSop.find(s => +s.id === id); if (!x) return;
+  const yo = _opFirmYo();
+  if (yo !== 'andrea' && yo !== String(x.subido_por || '').toLowerCase()) { showToast('Solo Andrea o quien lo subió puede anularlo', 'error'); return; }
+  if (!confirm('¿Anular este soporte de la remisión ' + x.remision + '?\n\nNo se borra: queda el registro de quién lo subió y quién lo anuló.')) return;
+  const num = op_current && op_current.numero;
+  try {
+    await absFetch('remision_soportes?id=eq.' + id + '&remision=eq.' + encodeURIComponent(x.remision), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ anulado: true, anulado_por: yo, anulado_at: new Date().toISOString() }) });
+  } catch (e) { showToast('No se pudo anular: ' + (e && e.message || ''), 'error'); return; }
+  await _opFirmRefrescar(num);
+}
+// Excepción, solo Andrea: la firmada se perdió o el cliente no la devolvió.
+async function opFirmSinArchivo(btn) {
+  if (_opFirmYo() !== 'andrea' || _opFirmOcupado) return;
+  const rem = btn && btn.getAttribute('data-rem'); if (!rem) return;
+  const o = op_current; if (!o || !o.numero) return;
+  let nota = prompt('Remisión ' + rem + ' — ¿por qué no hay firmada?\n\n(queda escrito con tu nombre)', '');
+  if (nota == null) return; nota = nota.trim();
+  if (!nota) { showToast('Escribe la razón', 'error'); return; }
+  try {
+    await absFetch('remision_soportes', { method: 'POST', headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ remision: rem, op_numero: o.numero, ruta: 'sin-archivo', nota: nota.slice(0, 300), subido_por: 'andrea' }) });
+  } catch (e) { showToast('No se pudo guardar: ' + (e && e.message || ''), 'error'); return; }
+  await _opFirmRefrescar(o.numero);
 }
 
 // 29-sep-2026 · N° del ítem en la COTIZACIÓN para cada línea de la OP (por el
