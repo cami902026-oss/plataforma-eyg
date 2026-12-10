@@ -34249,16 +34249,155 @@ function bscInit() {
   const i = document.getElementById('bsc-q'); if (i) { try { i.focus(); } catch (_) { } }
 }
 function _bscNum(n) { return String(Math.round((+n || 0) * 100) / 100).replace('.', ','); }
-function _bscFecha(f) { const s = String(f || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('/') : (s || '—'); }
+function _bscFecha(f) { const s = String(f || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('/') : (opEsc(s) || '—'); }
 function _bscDesc(d) { return String(d || '').replace(/\s+/g, ' ').trim(); }
 // Dos textos son «el mismo material» si terminan igual (la medida va al final).
 function _bscClave(d) { return _bscDesc(d).toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(-22); }
 // ¿La colada del registro ES la buscada, o solo la contiene? «5540-8579» y
 // «8717 / 8918» traen varias coladas en un mismo campo.
 function _bscExacta(campo, q) {
-  const c = String(campo || '').toUpperCase().trim(), b = q.toUpperCase();
-  if (c === b) return true;
-  return c.split(/[\s\/,;]+/).some(t => t === b || t.split('-').some(p => p === b));
+  const b = _bscColNucleo(q); if (!b) return false;
+  return _bscColTokens(campo).some(t => _bscColNucleo(t) === b);
+}
+// ── v387 · Mismo material aunque esté escrito distinto ──────────────────────
+// Lee de la descripción lo que identifica al material: tipo, medida, clase,
+// cédula y extremo. «CODO 90° 1 A 234 3000 SW», «CODO 90° 1" SW CLASE 3000» y
+// «90° ELBOW … SOCKET WELDING ENDS … 1" X 3000 PSI» son el mismo: Codo 90° · 1" ·
+// clase 3000 · SW. REGLA: ante la duda, NO agrupa (devuelve null y ese texto se
+// queda aparte con su propio nombre). No cambia ningún dato: es solo para pantalla.
+function _bscMatTipo(t) {
+  const m = (re) => re.test(t);
+  // Accesorios «para» un material, empaques y tornillería: no se agrupan.
+  if (m(/CONDULETA|MANGUERA|CUADRAD|RECTANG|FLEXI|CONEXION|ABRAZADERA|U-?BOLT|\bCAJAS?\b|SOPORTE|CONECTOR|TERMINAL|ADAPTADOR|\bPARA\s+(TUB|VALV|BRIDA|CODO|FLANGE)|\bKIT\b|REPUESTO|MANOMETRO|INDICADOR|GASKET|EMPAQUE|ESPIROMET|FLEXITALIC|\bSTUD|ESPARRAGO|\bPERNO|\bTORNILLO|\bTUERCA|\bBOLT/)) return '';
+  if (m(/\bVALV/)) {
+    const k = m(/\bBALL\b|\bBOLA\b/) ? ' de bola' : m(/\bGATE\b|COMPUERTA/) ? ' de compuerta' : m(/\bGLOBE\b|\bGLOBO\b/) ? ' de globo'
+      : m(/\bCHECK\b|CHEQUE|RETENCION/) ? ' cheque' : m(/BUTTERFLY|MARIPOSA/) ? ' mariposa' : m(/NEEDLE|AGUJA/) ? ' de aguja' : m(/\bPLUG\b|TAPON/) ? ' de tapón' : '';
+    return 'Válvula' + k + (m(/TRUNNION/) ? ' trunnion' : m(/FLOAT|FLOT/) ? ' flotante' : '');
+  }
+  if (m(/FIGURE\s*8|FIGURA\s*(EN\s*)?8|SPECTACLE|\bSPADE\b|\bSPACER\b/)) return 'Figura en 8';
+  if (m(/WELDOLET|SOCKOLET|THREDOLET|THREADOLET|\bOLET\b/)) return m(/SOCKOLET/) ? 'Sockolet' : m(/THRE/) ? 'Thredolet' : 'Weldolet';
+  if (m(/\bSEMICODO/)) return '';
+  if (m(/\bELBOW|\bCODO/)) return 'Codo' + (m(/\b45\b/) ? ' 45°' : m(/\b90\b/) ? ' 90°' : m(/\b180\b/) ? ' 180°' : '');
+  if (m(/\bTEE\b|\bTES?\b/)) return 'Tee' + (m(/REDUC/) ? ' reductora' : '');
+  if (m(/\bNIPPLE|\bNIPLE/)) return 'Niple';
+  if (m(/SWAGE/)) return 'Swage';
+  if (m(/BUSHING/)) return 'Bushing';
+  if (m(/REDUCER|REDUCCION|REDUCTOR/)) return 'Reducción' + (m(/\bECC|\bEXC/) ? ' excéntrica' : m(/\bCONC/) ? ' concéntrica' : '');
+  if (m(/\bUNION/)) return 'Unión' + (m(/UNIVERSAL/) ? ' universal' : m(/GOLPE|HAMMER/) ? ' de golpe' : m(/SIMPLE|RECTA/) ? ' recta' : '');
+  if (m(/COUPLING|\bCOPLE|\bCUPLA/)) return (m(/\bHALF\b|\bMEDIO\b|\bMEDIA\b/) ? 'Medio cople' : 'Cople');
+  if (m(/\bCAP\b|\bCAPS\b/)) return 'Cap';
+  if (m(/\bPLUG\b|\bTAPON/)) return 'Tapón';
+  if (m(/\bFLANGE\b|\bFLANGES\b|\bBRIDA/)) {
+    return 'Brida' + (m(/WELDING\s*NECK|WELD\s*NECK|\bWN\b|CUELLO/) ? ' WN' : m(/SLIP\s*-?\s*ON|\bSO\b|DESLIZANTE/) ? ' SO' : m(/\bBLIND\b|CIEGA/) ? ' ciega'
+      : m(/SOCKET|\bSW\b/) ? ' SW' : m(/THREADED|ROSCAD|\bNPT\b/) ? ' roscada' : m(/LAP\s*JOINT/) ? ' lap joint' : '');
+  }
+  if (m(/^\W*(CARBON STEEL,?\s*|STAINLESS STEEL,?\s*)?(SEAMLESS\s+)?(PIPE|TUBOS?|TUBERIA)\b/)) return 'Tubo';
+  return '';
+}
+function _bscMaterial(desc) {
+  let t = String(desc || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[“”″]/g, '"').replace(/''/g, '"').replace(/×/g, 'X')
+    .replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4')
+    .replace(/(\d)\.(\d+\/\d+)/g, '$1 $2').replace(/\b(\d)\.000\s*L?\b/g, '$1000').replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const tipo = _bscMatTipo(t);
+  if (!tipo) return null;
+  // Cédula
+  let ced = '';
+  let c = t.match(/\b(?:SCH|SHC|SCHEDULE|CEDULA|CED)[.:]?\s*(\d{2,3}S?|STD|XXS|XS)\b/) || t.match(/\bS-?(\d{2,3})\b/) || t.match(/\b(STD|XXS|XS)\b/);
+  if (c) ced = 'SCH ' + c[1];
+  // Clase / rating
+  let cla = '';
+  const CL = '(125|150|200|250|300|400|600|800|900|1000|1500|2000|2500|3000|5000|6000|9000|10000)';
+  const reCla = '(?:CLASE|CLASS|CL\\.?|ANSI|#)\\s*' + CL + '\\b|\\b' + CL + '\\s*(?:#|LBS?\\b|PSI\\b|L\\b)|\\bX\\s*' + CL + '\\b(?!\\s*(?:MM|"|/))';
+  if (/\d{3,5}\s*\/\s*\d{3,5}\s*(L\b|LBS?\b|#|PSI\b)/.test(t) || /(^|[^\d.\/])(150|300|600|900|1500|2000|2500|3000|6000|9000)\s*\/\s*(150|300|600|900|1500|2000|2500|3000|6000|9000)(?![\d\/"])/.test(t)) return null;      // «3000/6000»: no se sabe cuál
+  const wog = t.match(/\b(\d{3,4})\s*WOG\b/);
+  c = t.match(new RegExp(reCla));
+  if (c) cla = 'clase ' + (c[1] || c[2] || c[3]);
+  // Familia del material: solo cuando el texto lo dice. El acero al carbón no se escribe.
+  const tf = t.replace(/SS\s*316\s*BALL|TRIM\s*F?\d+/g, ' ');
+  const fam = /\bCPVC\b/.test(t) ? 'CPVC' : /\bPVC\b/.test(t) ? 'PVC' : /\bIMC\b/.test(t) ? 'IMC' : /\bEMT\b/.test(t) ? 'EMT' : /\bRMC\b/.test(t) ? 'RMC'
+    : /INOX|STAINLESS|\bSS\b|SS\s*-?\s*3(04|16)|\bA\s*-?\s*(182|312|403|351|304|316)L?\b|\b(304|316)L?\b|\bF\s?(304|316)/.test(tf) ? ('inox' + (/316/.test(tf) ? ' 316' : /304/.test(tf) ? ' 304' : ''))
+    : /GALV|CONDUIT/.test(t) ? 'galvanizado' : /BRONCE|BRASS|LATON|COBRE|COPPER/.test(t) ? 'bronce/cobre' : /HIERRO|DUCTIL|CAST\s*IRON/.test(t) ? 'hierro' : '';
+  // Extremo (solo donde distingue)
+  let ext = '';
+  if (!/^Brida|^Figura/.test(tipo)) {
+    ext = /SOCKET\s*WEL|\bSW(?=SCH|\b)|\bS\.W\b/.test(t) ? 'SW' : /THREADED|ROSCA|\b[MF]?NPT\b|\bTHD\b|\b[MF]TH\b/.test(t) ? 'NPT'
+      : /BUTT\s*WELD|\bBW\b|BEVEL|BISELAD/.test(t) ? 'BW' : '';
+  }
+  // Otros rasgos que cambian el material.
+  const otros = [];
+  if (/^Brida|^Válvula|^Figura/.test(tipo)) { if (/\bRTJ\b|RING\s*JOINT/.test(t)) otros.push('RTJ'); else if (/\bFF\b|FLAT\s*FACE|CARA\s*PLANA/.test(t)) otros.push('FF'); }
+  const mac = /\bMACHO\b|\bMALE\b|\bMNPT\b|\bMTH\b/.test(t), hem = /\bHEMBRA\b|\bFEMALE\b|\bFNPT\b|\bFTH\b|\bH\b/.test(t);
+  if (mac && hem) otros.push('macho-hembra'); else if (mac) otros.push('macho'); else if (hem) otros.push('hembra');
+  if (/^Codo/.test(tipo)) { if (/\bLR\b|LONG\s*RADIUS|RADIO\s*LARGO/.test(t)) otros.push('LR'); else if (/\bSR\b|SHORT\s*RADIUS|RADIO\s*CORTO/.test(t)) otros.push('SR'); }
+  if (tipo === 'Tubo') {
+    if (/SEAMLESS|SIN\s*COSTURA|\bSMLS\b/.test(t)) otros.push('sin costura'); else if (/WELDED|CON\s*COSTURA|\bERW\b/.test(t)) otros.push('con costura');
+    if (/API\s*5L/.test(t)) otros.push('API 5L'); else if (/\bA\s*-?\s*106/.test(t)) otros.push('A106'); else if (/\bA\s*-?\s*53\b/.test(t)) otros.push('A53');
+  }
+  if (wog) otros.push('WOG ' + wog[1]);
+  if (tipo === 'Niple') { const en = (t.match(/\b(TOE|POE|PBE|TBE|BBE|BOE|BLE)\b/g) || []).filter((v, i, a) => a.indexOf(v) === i); if (en.length) otros.push(en.join(' x ')); }
+  // Medida: se quita primero todo número que NO es medida (ángulos, normas, largo, clase, cédula).
+  let s = ' ' + t.replace(/FIGURE\s*8|FIGURA\s*(EN\s*)?8/g, ' ') + ' ';
+  s = s.replace(/\b(45|90|180)\s*(°|º|DEG\w*|GRADOS)/g, ' ').replace(/(°|º)/g, ' ');
+  if (/^Codo/.test(tipo)) s = s.replace(/\b(45|90|180)\b(?!\s*["\/])/, ' ');
+  s = s.replace(/\bASME\s*B\s*\d+(\.\d+)*\b|\bB\s?\d{1,2}\.\d+(\.\d+)?\b|\bAPI\s*\d+\w*\b|\bASTM\b|\bA\s*-?\s*\d{2,3}\w*\b|\bGR\.?\s*[A-Z0-9]+\b|\bWP[A-Z0-9]+\b|\bWCB\b|\bF\s?\d+\b|\bSS\s*\d+\w*\b|\b(304|316)L?\b|\bMSS\s*-?\s*SP\s*-?\s*\d+\b|\bDN\s*\d+\b|\bPN\s*\d+\b/g, ' ')
+    .replace(/\b\d+\s*(PIEZAS?|PZAS?|VIAS?|CUERPOS?|PCS?|AWG|MCM|KCMIL|HP|KG|GL|LT|UND|UN|WOG)\b/g, ' ')
+    .replace(/\b(?:SCH|SHC|SCHEDULE|CEDULA|CED)[.:]?\s*(\d{2,3}S?|STD|XXS|XS)\b|\bS-?\d{2,3}\b/g, ' ')
+    .replace(new RegExp(reCla, 'g'), ' ')
+    .replace(/\b\d+(\.\d+)?\s*MM\b/g, ' ')
+    .replace(/[X*]?\s*\(?\s*(TUBO\s+DE\s+)?\d+(\.\d+)?\s*(M|MT|MTS|MTRS|METROS|ML)\b\.?\)?/g, ' ');
+  if (tipo !== 'Niple') s = s.replace(/\d+(\s+\d+\/\d+|\/\d+)?\s*"?\s*(LG|LONG|LARGO)\b/g, ' ');
+  // «1 A 3/4» y «2" - A 1"» en reducciones = «x».
+  s = s.replace(/(\d)\s*("?)\s*-?\s*\bA\s+(?=\d)/g, '$1$2 X ');
+  // Clase escrita sin palabra clave («BRIDA 2" 300»): un número suelto de la lista. Si hay dos distintos, es dudoso.
+  const sueltos = []; s = s.replace(new RegExp('(^|[^\\d./"-])' + CL + '(?![\\d./"])', 'g'), (a, p, n) => { if (sueltos.indexOf(n) < 0) sueltos.push(n); return p + ' '; });
+  if (!cla && sueltos.length === 1) cla = 'clase ' + sueltos[0];
+  else if (sueltos.length > 1 || (cla && sueltos.length && 'clase ' + sueltos[0] !== cla)) return null;
+  if (!cla && !wog && /^Válvula|^Brida|^Figura/.test(tipo) && !/^(PVC|CPVC)$/.test(fam)) return null;   // sin clase no se sabe cuál es
+  if (/\d\s*"\s+\d+\/\d+/.test(s)) return null;            // «1" 1/2»: no se sabe si es 1 1/2" o dos medidas
+  const M = /(\d+\s*-\s*\d+\/\d+|\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)/.source;
+  const FR = { '0.125': '1/8', '0.25': '1/4', '0.375': '3/8', '0.5': '1/2', '0.625': '5/8', '0.75': '3/4', '0.875': '7/8' };
+  const val = v => { v = v.replace(/\s*-\s*/, ' ').replace(/\s+/g, ' ').trim();
+    const n = v.split(' ').reduce((a, p) => a + (p.indexOf('/') > 0 ? (+p.split('/')[0] / +p.split('/')[1]) : +p), 0);
+    if (!(n > 0 && n <= 60)) return '';
+    const e = Math.floor(n), f = String(Math.round((n - e) * 1000) / 1000);
+    if (f !== '0' && !FR[f]) return '';
+    return ((e ? e : '') + (f !== '0' ? (e ? ' ' : '') + FR[f] : '')) + '"'; };
+  let med = '';
+  const dos = s.match(new RegExp(M + /\s*"?\s*[X*]\s*/.source + M + /\s*"?/.source));
+  if (dos && val(dos[1]) && val(dos[2])) med = val(dos[1]) + ' x ' + val(dos[2]);
+  else {
+    if (/^Niple|^Reducción|^Bushing|^Swage|^Tee reductora/.test(tipo)) return null;       // necesitan dos medidas
+    // Una sola medida: las que llevan comillas mandan; si hay más de una distinta, es dudoso.
+    const con = [], sin = []; const re1 = new RegExp(M + /\s*(")?/.source, 'g'); let x;
+    while ((x = re1.exec(s))) { const v = val(x[1]); if (!v) continue; const l = x[2] ? con : sin; if (l.indexOf(v) < 0) l.push(v); }
+    if (con.length === 1) med = con[0];
+    else if (!con.length && sin.length === 1) med = sin[0];
+    else return null;
+  }
+  const partes = [tipo, med];
+  if (fam) partes.push(fam);
+  if (cla) partes.push(cla);
+  if (ced) partes.push(ced);
+  if (ext) partes.push(ext);
+  return partes.concat(otros).join(' · ');
+}
+// ── Coladas escritas distinto: «1875», «CA1875» y «CA 1875» son la misma ──
+function _bscColTokens(campo) {
+  const c = String(campo || '').toUpperCase().replace(/\b([A-Z]{1,5})\s+(?=\d)/g, '$1').trim();
+  const out = [];
+  c.split(/[\s\/,;]+/).forEach(t => { if (!t) return; out.push(t); if (t.indexOf('-') > 0) t.split('-').forEach(p => { if (p) out.push(p); }); });
+  return out;
+}
+function _bscColNucleo(t) { return String(t || '').toUpperCase().replace(/\s+/g, '').replace(/^[A-Z]{1,5}(?=\d{3,})/, ''); }
+// ── Dónde se compró: importación, plaza o compra directa para una OP ──
+function _bscOrigen(k) {
+  const o = String(k.origen || '').toUpperCase().trim(), cod = String(k.codigo_producto || k.codigo || '').toUpperCase();
+  let p = String(k.proveedor || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  let tipo = /^IMPORT/.test(o) ? 'Importación' : o === 'PLAZA' ? 'Plaza' : o === 'AJUSTE' ? 'Ajuste de inventario' : /^DEVOLUCI/.test(o) ? 'Devolución'
+    : (p === 'IMP' || /^IMP-/.test(cod)) ? 'Importación' : /^PZ-/.test(cod) ? 'Plaza' : /^OP-/.test(cod) ? 'Compra para la OP' : '';
+  if (p === 'IMP') p = '';
+  return (tipo && p) ? tipo + ' · ' + p : (tipo || p || 'Sin dato');
 }
 async function _bscLeer(tabla, sel, q, orden) {
   return (await absFetchTodo(tabla + '?select=' + sel + '&colada=ilike.' + encodeURIComponent('*' + q + '*') + '&order=' + orden)) || [];
@@ -34270,15 +34409,19 @@ async function bscBuscar() {
   // Solo letras, números, punto, guion y espacio: lo demás rompe el filtro o no es una colada.
   const q = String(inp.value || '').replace(/[^A-Za-z0-9 .\-]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (q.replace(/[^A-Za-z0-9]/g, '').length < 3) { showToast('Escribe al menos 3 letras o números de la colada', 'error'); return; }
+  // v387 — «CA1875», «CA 1875» y «1875» son la misma colada: si lo escrito son letras seguidas de
+  // números, al servidor se le pide por el número para traer todas las formas de escribirla.
+  const _nuc = _bscColNucleo(q);
+  const qs = (/^[A-Za-z]{1,5}\s*\d/.test(q) && !/\s/.test(q.replace(/^[A-Za-z]{1,5}\s*/, '')) && _nuc.replace(/[^A-Za-z0-9]/g, '').length >= 3) ? _nuc : q;
   _bscOcupado = true;
   box.innerHTML = '<div class="abs-count" style="padding:18px">Buscando «' + opEsc(q) + '»…</div>';
   try {
     const r = await Promise.all([
-      _bscLeer('productos', 'id,codigo,descripcion,marca,colada,proveedor,stock_actual,activo', q, 'id'),
-      _bscLeer('kardex', 'id,fecha,tipo,cantidad,codigo_producto,descripcion_producto,colada,remision,op_numero,proveedor,factura,notas', q, 'fecha,id'),
-      _bscLeer('remisiones', 'id,remision,fecha,cliente,item,descripcion,cantidad,marca,colada,op_numero,cotizacion_id,oc', q, 'fecha,id'),
-      _bscLeer('op_items', 'id,op_id,item,descripcion,cantidad,despachada,colada,proveedor,remision,estado', q, 'op_id,id'),
-      _bscLeer('op_certificados', 'id,op_id,op_item_id,colada,nombre,tipo,archivo,subido_at', q, 'op_id,id')
+      _bscLeer('productos', 'id,codigo,descripcion,marca,colada,proveedor,stock_actual,activo', qs, 'id'),
+      _bscLeer('kardex', 'id,fecha,tipo,cantidad,codigo_producto,descripcion_producto,colada,remision,op_numero,proveedor,origen,factura,notas', qs, 'fecha,id'),
+      _bscLeer('remisiones', 'id,remision,fecha,cliente,item,descripcion,cantidad,marca,colada,op_numero,cotizacion_id,oc', qs, 'fecha,id'),
+      _bscLeer('op_items', 'id,op_id,item,descripcion,cantidad,despachada,colada,proveedor,remision,estado', qs, 'op_id,id'),
+      _bscLeer('op_certificados', 'id,op_id,op_item_id,colada,nombre,tipo,archivo,subido_at', qs, 'op_id,id')
     ]);
     const d = { q: q, prod: r[0], kdx: r[1], rem: r[2], opi: r[3], cert: r[4], ops: {}, firm: {}, firmOk: false };
     // Las OP de esas líneas, para decir su número y cliente.
@@ -34332,19 +34475,38 @@ function _bscPintar(d) {
   });
   const remTot = ex(d.rem).reduce((s, x) => s + (+x.cantidad || 0), 0);
   const stock = ex(d.prod).reduce((s, x) => s + (+x.stock_actual || 0), 0);
-  const mats = {};
-  ex(d.prod).forEach(x => { mats[_bscClave(x.descripcion)] = _bscDesc(x.descripcion); });
-  ex(d.kdx).forEach(x => { mats[_bscClave(x.descripcion_producto)] = mats[_bscClave(x.descripcion_producto)] || _bscDesc(x.descripcion_producto); });
-  ex(d.rem).forEach(x => { mats[_bscClave(x.descripcion)] = mats[_bscClave(x.descripcion)] || _bscDesc(x.descripcion); });
-  ex(d.opi).forEach(x => { mats[_bscClave(x.descripcion)] = mats[_bscClave(x.descripcion)] || _bscDesc(x.descripcion); });
-  const lm = Object.keys(mats).filter(Boolean).map(k => mats[k]);
+  // v387 — por MATERIAL: el mismo material escrito de varias formas se suma junto.
+  // Lo que el lector no logra identificar queda con su propio texto, sin mezclarse.
+  const grupos = {}, ordenG = [];
+  const gr = desc => {
+    const lab = _bscMaterial(desc), k = lab || ('?' + _bscClave(desc));
+    if (!grupos[k]) { grupos[k] = { lab: lab || _bscDesc(desc), leido: !!lab, formas: [], orig: [], entra: 0, rem: 0, stock: 0, hayProd: false }; ordenG.push(k); }
+    const f = _bscDesc(desc); if (f && grupos[k].formas.indexOf(f) < 0) grupos[k].formas.push(f);
+    return grupos[k];
+  };
+  ex(d.kdx).forEach(k => { const g = gr(k.descripcion_producto), c = +k.cantidad || 0, t = String(k.tipo || '').toUpperCase();
+    if (t === 'ENTRADA' && !esCorr(k)) { g.entra += c; const o = _bscOrigen(k); if (g.orig.indexOf(o) < 0) g.orig.push(o); } else if (t === 'SALIDA' && esCorr(k)) g.entra -= c; });
+  ex(d.rem).forEach(x => { gr(x.descripcion).rem += (+x.cantidad || 0); });
+  ex(d.prod).forEach(x => { const g = gr(x.descripcion); g.stock += (+x.stock_actual || 0); g.hayProd = true;
+    if (!g.orig.length) { const o = _bscOrigen(x); if (o !== 'Sin dato') g.orig.push(o + ' (según inventario)'); } });
+  ex(d.opi).forEach(x => { gr(x.descripcion); });
+  const lg = ordenG.map(k => grupos[k]);
+  const lm = lg.map(g => g.lab);
+  // Dónde se compró (v387): sale de las entradas a bodega; «Sin dato» si la entrada no lo dice.
+  const origenes = []; lg.forEach(g => g.orig.forEach(o => { if (origenes.indexOf(o) < 0) origenes.push(o); }));
+  // Cómo está escrita la colada en los registros que coinciden.
+  const formasCol = [];
+  [d.prod, d.kdx, d.rem, d.opi, d.cert].forEach(l => ex(l).forEach(x => { const c = String(x.colada || '').replace(/\s+/g, ' ').trim();
+    if (c && _bscColNucleo(c) === _bscColNucleo(d.q) && formasCol.indexOf(c) < 0) formasCol.push(c); }));   // solo el campo que ES esta colada, no los que traen varias
   const provs = {}; ex(d.kdx).concat(ex(d.prod), ex(d.opi)).forEach(x => { const p = String(x.proveedor || '').trim().toUpperCase(); if (p) provs[p] = 1; });
   const clis = {}; ex(d.rem).forEach(x => { const c = String(x.cliente || '').trim().toUpperCase(); if (c) clis[c] = 1; });
   const avisos = [];
   // Una misma colada puede venir en varias bridas, codos o tees: NO es un aviso, es un dato.
-  if (remTot > 0 && entra <= 0) avisos.push('Hay <b>' + _bscNum(remTot) + '</b> en remisiones y <b>ninguna entrada</b> a bodega registrada con esta colada.');
-  else if (remTot > entra + 0.001) avisos.push('En remisiones figura <b>' + _bscNum(remTot) + '</b> y a bodega solo entró <b>' + _bscNum(entra) + '</b> con esta colada'
-    + (lm.length > 1 ? ' (la suma junta los ' + lm.length + ' materiales de la colada)' : '') + '.');
+  // La cuenta se hace material por material.
+  lg.forEach(g => {
+    if (g.rem > 0 && g.entra <= 0) avisos.push(opEsc(g.lab) + ': hay <b>' + _bscNum(g.rem) + '</b> en remisiones y <b>ninguna entrada</b> a bodega registrada con esta colada.');
+    else if (g.rem > g.entra + 0.001) avisos.push(opEsc(g.lab) + ': en remisiones figura <b>' + _bscNum(g.rem) + '</b> y a bodega solo entró <b>' + _bscNum(g.entra) + '</b>.');
+  });
   if (sale > entra + 0.001 && entra > 0) avisos.push('El kardex registra más salidas (<b>' + _bscNum(sale) + '</b>) que entradas (<b>' + _bscNum(entra) + '</b>).');
   const sinFirma = []; ex(d.rem).forEach(x => { if (d.firmOk && !d.firm[x.remision] && typeof _opFirmSeExige === 'function' && _opFirmSeExige(x.fecha) && sinFirma.indexOf(x.remision) < 0) sinFirma.push(x.remision); });
   if (sinFirma.length) avisos.push('Falta la remisión firmada de <b>' + sinFirma.map(opEsc).join('</b>, <b>') + '</b>.');
@@ -34352,13 +34514,20 @@ function _bscPintar(d) {
   let h = '<div style="display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px;border:1px solid var(--border);border-radius:10px">'
     + dato('Colada', opEsc(d.q))
     + dato('Proveedor', Object.keys(provs).map(opEsc).join(' · ') || '—')
+    + dato('Dónde se compró', (origenes.filter(o => o !== 'Sin dato').length ? origenes.filter(o => o !== 'Sin dato') : origenes).map(opEsc).join('<br>') || 'Sin dato')
     + dato('Entró a bodega', _bscNum(entra))
     + dato('En remisiones', _bscNum(remTot))
     + dato('Queda en bodega', _bscNum(stock))
     + dato('Cliente', Object.keys(clis).map(opEsc).join(' · ') || '—')
     + '</div>';
-  if (lm.length) h += '<div style="margin-top:10px"><span class="abs-count">' + (lm.length > 1 ? 'Esta colada cubre ' + lm.length + ' materiales:' : 'Material:') + '</span><br>' + lm.slice(0, 6).map(opEsc).join('<br>')
-    + (lm.length > 6 ? '<br>… y ' + (lm.length - 6) + ' más' : '') + '</div>';
+  if (formasCol.length > 1) h += '<div class="abs-count" style="margin-top:10px">La colada está escrita de ' + formasCol.length + ' formas y se cuentan como la misma: <b>'
+    + formasCol.slice(0, 8).map(opEsc).join('</b> · <b>') + '</b>' + (formasCol.length > 8 ? ' …' : '') + '</div>';
+  h += _bscTabla(lg.length > 1 ? 'Esta colada cubre ' + lg.length + ' materiales' : 'Material', ['Material', 'Dónde se compró', 'Entró a bodega', 'En remisiones', 'Queda en bodega', 'Cómo está escrito'],
+    lg.map(g => '<tr><td><b>' + opEsc(g.lab) + '</b>' + (g.leido ? '' : ' <span class="abs-count" title="No se pudo identificar tipo y medida: se deja con su propio texto">(sin agrupar)</span>')
+      + '</td><td>' + (g.orig.map(opEsc).join('<br>') || '<span class="abs-count">Sin dato</span>') + '</td><td>' + _bscNum(g.entra) + '</td><td>' + _bscNum(g.rem) + '</td><td>' + (g.hayProd ? _bscNum(g.stock) : '—') + '</td><td>'
+      + (g.formas.length > 1 ? '<details><summary style="cursor:pointer">' + g.formas.length + ' formas distintas</summary><div class="abs-count" style="margin-top:4px">'
+          + g.formas.map(opEsc).join('<br>') + '</div></details>'
+        : '<span class="abs-count">' + opEsc(g.formas[0] || '') + '</span>') + '</td></tr>'));
   if (avisos.length) h += '<div style="margin-top:12px;padding:10px 14px;border-radius:8px;background:rgba(236,201,75,.10);border:1px solid rgba(236,201,75,.5)">'
     + '<b>⚠ Para revisar</b><ul style="margin:6px 0 0 18px;padding:0">' + avisos.map(a => '<li>' + a + '</li>').join('') + '</ul></div>';
   const parc = total - (ex(d.prod).length + ex(d.kdx).length + ex(d.rem).length + ex(d.opi).length + ex(d.cert).length);
@@ -34366,10 +34535,10 @@ function _bscPintar(d) {
     + '» dentro de otra colada: salen en las tablas marcados «(contiene)» y no entran en las sumas.</div>';
   const ord = l => l.slice().sort((a, b) => (b._ex ? 1 : 0) - (a._ex ? 1 : 0));
   // ── 1 · Compra / entrada ──
-  h += _bscTabla('1 · Compra y entrada a bodega', ['Fecha', 'Cant.', 'Material', 'Proveedor', 'Factura', 'Para la OP', 'Colada'],
+  h += _bscTabla('1 · Compra y entrada a bodega', ['Fecha', 'Cant.', 'Material', 'Dónde se compró', 'Factura', 'Para la OP', 'Colada'],
     ord(d.kdx.filter(k => String(k.tipo || '').toUpperCase() === 'ENTRADA')).map(k => '<tr><td>' + _bscFecha(k.fecha) + '</td><td>' + _bscNum(k.cantidad)
       + (esCorr(k) ? ' <span class="abs-count">(reversa ' + opEsc(k.remision) + ')</span>' : '') + '</td><td>' + opEsc(_bscDesc(k.descripcion_producto)) + '<br><span class="abs-count">' + opEsc(k.codigo_producto || '') + '</span></td><td>'
-      + opEsc(k.proveedor || '—') + '</td><td>' + opEsc(k.factura || '—') + '</td><td>' + opEsc(k.op_numero || '—') + '</td><td>' + _bscCol(k) + '</td></tr>'));
+      + opEsc(_bscOrigen(k)) + '</td><td>' + opEsc(k.factura || '—') + '</td><td>' + opEsc(k.op_numero || '—') + '</td><td>' + _bscCol(k) + '</td></tr>'));
   // ── 2 · Bodega ──
   h += _bscTabla('2 · En bodega hoy', ['Código', 'Material', 'Marca', 'Proveedor', 'Existencia', 'Colada'],
     ord(d.prod).map(p => '<tr><td>' + opEsc(p.codigo || '') + (p.activo === false ? ' <span class="abs-count">(archivado)</span>' : '') + '</td><td>' + opEsc(_bscDesc(p.descripcion))
