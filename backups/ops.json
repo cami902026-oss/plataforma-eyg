@@ -270,60 +270,6 @@
   "fecha_comprometida": "2026-11-28"
  },
  {
-  "id": 241,
-  "numero": "OP-2026-0247",
-  "cotizacion_id": "LM2592",
-  "oc_cliente": "OC-1558",
-  "oc_archivo": null,
-  "cliente": "CIAM",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 18740000,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-07T20:34:43.766569+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-07T20:35:04.321184+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-09"
- },
- {
   "id": 5,
   "numero": "OP-2026-0002",
   "cotizacion_id": "LM1655-1",
@@ -8594,6 +8540,60 @@
   "fecha_comprometida": "2026-10-29"
  },
  {
+  "id": 248,
+  "numero": "OP-2026-0256",
+  "cotizacion_id": "LM2642-1",
+  "oc_cliente": "LM2642-1",
+  "oc_archivo": null,
+  "cliente": "ALPRO",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 1074000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-11T13:38:46.859202+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-11T21:59:15.353828+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-13"
+ },
+ {
   "id": 171,
   "numero": "OP-2026-0177",
   "cotizacion_id": "LM2382",
@@ -11806,22 +11806,22 @@
   "fecha_comprometida": "2026-09-11"
  },
  {
-  "id": 245,
-  "numero": "OP-2026-0253",
-  "cotizacion_id": "LM2609",
-  "oc_cliente": "OC-19293",
+  "id": 241,
+  "numero": "OP-2026-0247",
+  "cotizacion_id": "LM2592",
+  "oc_cliente": "OC-1558",
   "oc_archivo": null,
-  "cliente": "SKF OMIA",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "cliente": "CIAM",
+  "estado": "aprobada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-11T17:50:51.626+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 991308,
+  "valor_venta": 18740000,
   "costo_compras": null,
   "stages": [
    {
@@ -11848,16 +11848,16 @@
   "observaciones": "",
   "deleted": false,
   "created_by": "alexandra",
-  "created_at": "2026-12-09T16:50:48.683589+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-09T16:51:10.593252+00:00",
+  "created_at": "2026-12-07T20:34:43.766569+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-11T17:50:52.587599+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
   "enviada_por": null,
   "envio_medio": null,
   "envio_detalle": null,
-  "fecha_comprometida": "2026-12-11"
+  "fecha_comprometida": "2026-12-09"
  },
  {
   "id": 247,
@@ -11866,7 +11866,7 @@
   "oc_cliente": "OC-0000000533",
   "oc_archivo": null,
   "cliente": "RCH CONSTRUCTORES",
-  "estado": "borrador",
+  "estado": "pendiente_aprobacion",
   "aprobada_por": null,
   "aprobada_at": null,
   "devuelta_por": null,
@@ -11904,7 +11904,7 @@
   "created_by": "alexandra",
   "created_at": "2026-12-10T17:29:22.652858+00:00",
   "updated_by": "alexandra",
-  "updated_at": "2026-12-10T17:29:49.621367+00:00",
+  "updated_at": "2026-12-11T22:55:49.282869+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -12022,6 +12022,114 @@
   "fecha_comprometida": "2026-12-06"
  },
  {
+  "id": 252,
+  "numero": "OP-2026-0260",
+  "cotizacion_id": "LM2633",
+  "oc_cliente": "LM2633",
+  "oc_archivo": null,
+  "cliente": "ITC",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 2383000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-11T17:30:12.576748+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-11T21:56:06.083185+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-13"
+ },
+ {
+  "id": 245,
+  "numero": "OP-2026-0253",
+  "cotizacion_id": "LM2609",
+  "oc_cliente": "OC-19293",
+  "oc_archivo": null,
+  "cliente": "SKF OMIA",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 991308,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-09T16:50:48.683589+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-11T22:57:32.384868+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-11"
+ },
+ {
   "id": 232,
   "numero": "OP-2026-0238",
   "cotizacion_id": "LM2517",
@@ -12074,6 +12182,60 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-05"
+ },
+ {
+  "id": 251,
+  "numero": "OP-2026-0259",
+  "cotizacion_id": "LM2644",
+  "oc_cliente": "LM2644",
+  "oc_archivo": null,
+  "cliente": "ICG",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-11T23:08:08.665+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 960000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-11T16:15:17.112326+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-11T23:18:36.677622+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-13"
  },
  {
   "id": 233,
@@ -12406,5 +12568,113 @@
   "envio_medio": "OTRO",
   "envio_detalle": "Entregó Yesid",
   "fecha_comprometida": "2026-12-06"
+ },
+ {
+  "id": 249,
+  "numero": "OP-2026-0257",
+  "cotizacion_id": "LM2533",
+  "oc_cliente": "LM2533",
+  "oc_archivo": null,
+  "cliente": "UNION TEMPORAL MAG",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 1367000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-11T15:24:41.902638+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-11T22:02:48.983912+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-13"
+ },
+ {
+  "id": 250,
+  "numero": "OP-2026-0258",
+  "cotizacion_id": "LM2621-1",
+  "oc_cliente": "LM2621",
+  "oc_archivo": null,
+  "cliente": "CIAM",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 12065430,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-11T15:29:51.263313+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-11T23:26:26.446883+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-14"
  }
 ]
