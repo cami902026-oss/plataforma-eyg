@@ -13696,6 +13696,22 @@
   "at": "2026-12-11T22:57:43.600638+00:00"
  },
  {
+  "id": 3046,
+  "op_id": 253,
+  "evento": "stock_confirmado",
+  "detalle": "TEE RECTA, DIAM 6\", SCH 40, A234 WPB, B.E → bodega 19000141",
+  "usuario": "alexandra",
+  "at": "2026-12-12T00:23:05.669078+00:00"
+ },
+ {
+  "id": 3047,
+  "op_id": 253,
+  "evento": "plan_corregido",
+  "detalle": "TEE RECTA, DIAM 6\", SCH 40, A234 WPB, B.E · era compra a CODIFER, ahora sale de bodega a $48.430",
+  "usuario": "alexandra",
+  "at": "2026-12-12T00:23:09.582984+00:00"
+ },
+ {
   "id": 1761,
   "op_id": 148,
   "evento": "a_compras",
@@ -15096,6 +15112,14 @@
   "at": "2026-12-11T23:08:11.78515+00:00"
  },
  {
+  "id": 3048,
+  "op_id": 219,
+  "evento": "certificados_no_aplican",
+  "detalle": "",
+  "usuario": "andrea",
+  "at": "2026-12-12T01:08:32.236097+00:00"
+ },
+ {
   "id": 1919,
   "op_id": 156,
   "evento": "enviada_aprobacion",
@@ -16256,6 +16280,14 @@
   "at": "2026-12-11T23:08:25.967357+00:00"
  },
  {
+  "id": 3049,
+  "op_id": 251,
+  "evento": "linea_agregada",
+  "detalle": "Agregados por datos los 2 empaques espirometalicos adjudicados que no estaban en la OP (15 de 2x300 y 4 de 3x300, comprados a FLEXILATINA a $4.600 y $6.700) · remision 26467 · valor de venta 960.000 -> 1.188.560. Pedido de Andrea.",
+  "usuario": "claude",
+  "at": "2026-12-12T01:21:27.752911+00:00"
+ },
+ {
   "id": 2045,
   "op_id": 173,
   "evento": "a_compras",
@@ -16598,6 +16630,14 @@
   "detalle": "Remisión 26467 (hecha aparte) · 1 ítem(s) despachados · 2 línea(s) sin emparejar",
   "usuario": "andrea",
   "at": "2026-12-11T23:18:35.139131+00:00"
+ },
+ {
+  "id": 3050,
+  "op_id": 224,
+  "evento": "enviada",
+  "detalle": "Camión E&G · NICOLAS",
+  "usuario": "andrea",
+  "at": "2026-12-12T03:28:08.278714+00:00"
  },
  {
   "id": 2052,
@@ -17342,6 +17382,46 @@
   "detalle": "Correccion de datos: la cotizacion adjudicada es la LM2621-1 (valvula cheque 10 und a $390.000); venta $12.065.430. LM2621 y LM2621-2 quedan Rechazadas.",
   "usuario": "andrea",
   "at": "2026-12-11T23:26:35.41735+00:00"
+ },
+ {
+  "id": 3051,
+  "op_id": 250,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-12T03:30:03.709653+00:00"
+ },
+ {
+  "id": 3052,
+  "op_id": 250,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-12T03:30:19.764823+00:00"
+ },
+ {
+  "id": 3053,
+  "op_id": 250,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26472 (hecha aparte) · 10 ítem(s) despachados · 4 línea(s) sin emparejar · descontados del inventario: IMP-611686 (100), NP-058784 (100), 19000122 (200), IMP-593043 (20), 22000133 (50)",
+  "usuario": "andrea",
+  "at": "2026-12-12T03:31:33.113+00:00"
+ },
+ {
+  "id": 3054,
+  "op_id": 250,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26472-1 (hecha aparte) · 3 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-12T03:32:15.800176+00:00"
+ },
+ {
+  "id": 3055,
+  "op_id": 242,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26450 (hecha aparte) · 3 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-12T03:35:28.419864+00:00"
  },
  {
   "id": 2120,
@@ -18744,6 +18824,30 @@
   "at": "2026-12-11T22:13:41.394008+00:00"
  },
  {
+  "id": 3042,
+  "op_id": 253,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2213-3 · 5 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-12T00:21:26.445847+00:00"
+ },
+ {
+  "id": 3043,
+  "op_id": 253,
+  "evento": "compra_confirmada",
+  "detalle": "CODO 90°, ASTM A234 WPB, SCH 40, DIAM 6\" · se compra (Comprar igual): no sale de bodega",
+  "usuario": "alexandra",
+  "at": "2026-12-12T00:22:47.807589+00:00"
+ },
+ {
+  "id": 3056,
+  "op_id": 242,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26450 (hecha aparte) · 3 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-12T03:35:31.551069+00:00"
+ },
+ {
   "id": 2266,
   "op_id": 170,
   "evento": "cerrada",
@@ -19992,6 +20096,14 @@
   "at": "2026-12-11T22:57:33.783182+00:00"
  },
  {
+  "id": 3044,
+  "op_id": 253,
+  "evento": "compra_confirmada",
+  "detalle": "TEE RECTA, DIAM 6\", SCH 40, A234 WPB, B.E · se compra (Comprar igual): no sale de bodega",
+  "usuario": "alexandra",
+  "at": "2026-12-12T00:22:49.400829+00:00"
+ },
+ {
   "id": 2398,
   "op_id": 200,
   "evento": "certificado",
@@ -20758,6 +20870,14 @@
   "detalle": "1 ítems",
   "usuario": "alexandra",
   "at": "2026-12-11T22:57:30.704387+00:00"
+ },
+ {
+  "id": 3045,
+  "op_id": 253,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0261 · 5 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-12T00:22:51.446707+00:00"
  },
  {
   "id": 2468,

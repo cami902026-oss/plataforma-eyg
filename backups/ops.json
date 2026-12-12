@@ -4590,60 +4590,6 @@
   "fecha_comprometida": "2026-10-01"
  },
  {
-  "id": 242,
-  "numero": "OP-2026-0248",
-  "cotizacion_id": "LM2589",
-  "oc_cliente": "LM2589",
-  "oc_archivo": null,
-  "cliente": "ELAWA S.A.S",
-  "estado": "aprobada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-12-09T17:11:06.782+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 2615084,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-09T15:57:18.463263+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-09T17:11:03.370288+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-11"
- },
- {
   "id": 103,
   "numero": "OP-2026-0108",
   "cotizacion_id": "LM2203",
@@ -10970,60 +10916,6 @@
   "fecha_comprometida": "2026-11-25"
  },
  {
-  "id": 224,
-  "numero": "OP-2026-0230",
-  "cotizacion_id": "LM2573",
-  "oc_cliente": "LM2573",
-  "oc_archivo": null,
-  "cliente": "ELAWA S.A.S",
-  "estado": "despachada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-11-28T16:31:42.44+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 6934700,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-11-27T16:01:02.399308+00:00",
-  "updated_by": "claude",
-  "updated_at": "2026-12-09T02:13:25.647852+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-11-29"
- },
- {
   "id": 222,
   "numero": "OP-2026-0228",
   "cotizacion_id": "LM2565",
@@ -11076,6 +10968,60 @@
   "envio_medio": "TRANSPORTADORA",
   "envio_detalle": "ENVIO",
   "fecha_comprometida": "2026-11-28"
+ },
+ {
+  "id": 224,
+  "numero": "OP-2026-0230",
+  "cotizacion_id": "LM2573",
+  "oc_cliente": "LM2573",
+  "oc_archivo": null,
+  "cliente": "ELAWA S.A.S",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-11-28T16:31:42.44+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 6934700,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-11-27T16:01:02.399308+00:00",
+  "updated_by": "Andrea",
+  "updated_at": "2026-12-12T03:28:06.50685+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-12T03:28:04.435+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "NICOLAS",
+  "fecha_comprometida": "2026-11-29"
  },
  {
   "id": 211,
@@ -12184,6 +12130,60 @@
   "fecha_comprometida": "2026-12-05"
  },
  {
+  "id": 219,
+  "numero": "OP-2026-0225",
+  "cotizacion_id": "LM2550-1",
+  "oc_cliente": "LM2550-1",
+  "oc_archivo": null,
+  "cliente": "HIDROCASANARE",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-11-30T21:16:04.959+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": false,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 60460373,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-11-24T18:28:43.681712+00:00",
+  "updated_by": "claude",
+  "updated_at": "2026-12-12T01:08:29.809071+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-04T22:44:45.121+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "energy",
+  "fecha_comprometida": "2026-11-26"
+ },
+ {
   "id": 251,
   "numero": "OP-2026-0259",
   "cotizacion_id": "LM2644",
@@ -12199,7 +12199,7 @@
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 960000,
+  "valor_venta": 1188560,
   "costo_compras": null,
   "stages": [
    {
@@ -12227,8 +12227,8 @@
   "deleted": false,
   "created_by": "alexandra",
   "created_at": "2026-12-11T16:15:17.112326+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-11T23:18:36.677622+00:00",
+  "updated_by": "claude",
+  "updated_at": "2026-12-12T01:21:25.761438+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -12462,60 +12462,6 @@
   "fecha_comprometida": "2026-11-19"
  },
  {
-  "id": 219,
-  "numero": "OP-2026-0225",
-  "cotizacion_id": "LM2550-1",
-  "oc_cliente": "LM2550-1",
-  "oc_archivo": null,
-  "cliente": "HIDROCASANARE",
-  "estado": "despachada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-11-30T21:16:04.959+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 60460373,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-11-24T18:28:43.681712+00:00",
-  "updated_by": "claude",
-  "updated_at": "2026-12-05T18:51:18.048954+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": "2026-12-04T22:44:45.121+00:00",
-  "enviada_por": "Andrea",
-  "envio_medio": "CAMION_EG",
-  "envio_detalle": "energy",
-  "fecha_comprometida": "2026-11-26"
- },
- {
   "id": 231,
   "numero": "OP-2026-0237",
   "cotizacion_id": "LM2556-1",
@@ -12624,15 +12570,69 @@
   "fecha_comprometida": "2026-12-13"
  },
  {
+  "id": 253,
+  "numero": "OP-2026-0261",
+  "cotizacion_id": "LM2213-3",
+  "oc_cliente": "OC-5673",
+  "oc_archivo": null,
+  "cliente": "New Granada Energy Corporation Sucursal Colombiana (NGEC-SC)",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 14180067,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-12T00:21:20.721137+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-12T00:22:15.270375+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-14"
+ },
+ {
   "id": 250,
   "numero": "OP-2026-0258",
   "cotizacion_id": "LM2621-1",
   "oc_cliente": "LM2621",
   "oc_archivo": null,
   "cliente": "CIAM",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-12T03:29:59.771+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
@@ -12668,7 +12668,7 @@
   "created_by": "alexandra",
   "created_at": "2026-12-11T15:29:51.263313+00:00",
   "updated_by": "andrea",
-  "updated_at": "2026-12-11T23:26:26.446883+00:00",
+  "updated_at": "2026-12-12T03:32:17.168082+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -12676,5 +12676,59 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-14"
+ },
+ {
+  "id": 242,
+  "numero": "OP-2026-0248",
+  "cotizacion_id": "LM2589",
+  "oc_cliente": "LM2589",
+  "oc_archivo": null,
+  "cliente": "ELAWA S.A.S",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-09T17:11:06.782+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 2615084,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-09T15:57:18.463263+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-12T03:35:32.929726+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-11"
  }
 ]
