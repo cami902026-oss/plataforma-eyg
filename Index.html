@@ -5004,9 +5004,11 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
             <div id="pcom-progreso" style="margin:0 0 10px"></div>
             <div style="overflow-x:auto;">
               <table class="abs-table" id="pcom-items-table"><thead><tr>
-                <th style="width:34px">#</th><th style="width:78px" title="Cotización de la que viene esta línea">Cotiz.</th><th>Descripción</th><th style="width:170px" title="Desviación técnica de la cotización. Baja sola y se imprime en la OC del proveedor.">Desv. técnica / Nota</th><th style="width:64px">UDM</th><th style="width:70px">Cant.</th><th style="width:150px">Proveedor</th><th style="width:110px">Costo Unit.</th><th style="width:110px">Subtotal</th><th style="width:56px" title="Marcar cuando YA se le compró al proveedor (OC puesta). Se marca sola al generar la OC.">✔ Compró</th><th style="width:70px" title="Cantidad que ya llegó de esa línea. Cuando iguala la cantidad, la línea queda COMPLETA.">Recibida</th><th style="width:104px">Estado</th><th style="width:64px"></th>
+                <th style="width:34px">#</th><th style="width:78px" title="Cotización de la que viene esta línea">Cotiz.</th><th>Descripción</th><th style="width:170px" title="Desviación técnica de la cotización. Baja sola y se imprime en la OC del proveedor.">Desv. técnica / Nota</th><th style="width:64px">UDM</th><th style="width:70px">Cant.</th><th style="width:150px">Proveedor</th><th style="width:110px">Costo Unit.</th><th style="width:110px">Subtotal</th><th style="width:112px" title="Precio de venta unitario de este ítem en la cotización, antes de IVA. Debajo, el total por la cantidad del plan. Lo ven todos.">Vr. cotizado</th><th id="pcom-th-util" style="width:112px;display:none" title="Utilidad de la línea = (valor cotizado − costo) × cantidad, antes de IVA. Solo la ven gerencia y Andrea.">Utilidad</th><th style="width:56px" title="Marcar cuando YA se le compró al proveedor (OC puesta). Se marca sola al generar la OC.">✔ Compró</th><th style="width:70px" title="Cantidad que ya llegó de esa línea. Cuando iguala la cantidad, la línea queda COMPLETA.">Recibida</th><th style="width:104px">Estado</th><th style="width:64px"></th>
               </tr></thead><tbody id="pcom-items-tbody"></tbody></table>
             </div>
+            <!-- v388: total cotizado de las líneas (todos) y utilidad (solo gerencia y Andrea) -->
+            <div id="pcom-venta-pie" style="margin-top:8px;font-size:12px;color:var(--text-muted)"></div>
             <datalist id="pcom-prov-datalist"></datalist>
             <div style="margin-top:18px;">
               <div style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Resumen por proveedor <span style="font-size:11px;font-weight:400;text-transform:none">(IVA 19% · Retefuente 2,5% si la compra ≥ $523.740 y no es autoretenedor)</span></div>
@@ -38276,6 +38278,7 @@ function pcomUpd(i, campo, valor){
   pcomRenderResumen();
   const sub = document.getElementById('pcom-sub-'+i);
   if(sub){ sub.textContent = _pcomMoney((parseFloat(it.cantidad)||0)*(parseFloat(it.costo_unit)||0)); }
+  if(campo==='cantidad' || campo==='costo_unit' || campo==='descripcion'){ try{ _pcomVentaPintar(i); _pcomVentaPie(); }catch(_){ } }   // v388
   if(campo==='comprado' || campo==='recibida' || campo==='cantidad'){
     pcomPintarEstado(i);   // repinta SOLO la fila (v182: no reconstruir todo, se pierde el foco)
     // el check se guarda solo, igual que el botón de PAGADO, para que no se pierda la marca
@@ -38317,6 +38320,9 @@ function pcomRenderItems(){
   const cnt = document.getElementById('pcom-item-count'); if(cnt) cnt.textContent = pcom_current.items.length?('('+pcom_current.items.length+')'):'';
   const inS = 'padding:5px;background:rgba(15,43,91,.5);border:1px solid var(--border);border-radius:5px;color:#fff;font-size:12px';
   const varias = pcomCotizIds(pcom_current).length>1;   // v186: plan con varias cotizaciones
+  // v388: la columna «Utilidad» solo existe para gerencia y Andrea; «Vr. cotizado» la ven todos.
+  const _gerV = pcomEsGerencia();
+  const _thU = document.getElementById('pcom-th-util'); if (_thU) _thU.style.display = _gerV ? '' : 'none';
   tb.innerHTML = pcom_current.items.map((it,i)=>{
     const sub = (parseFloat(it.cantidad)||0)*(parseFloat(it.costo_unit)||0);
     const e = pcomEstadoLinea(it);
@@ -38330,6 +38336,8 @@ function pcomRenderItems(){
     <td><input type="text" list="pcom-prov-datalist" value="${_remiEsc(it.proveedor).replace(/"/g,'&quot;')}" onchange="pcomUpd(${i},'proveedor',this.value)" style="width:140px;${inS}"></td>
     ${_pcomCostoCelda(it, i, inS)}
     <td id="pcom-sub-${i}" style="font-size:12px;white-space:nowrap">${_pcomMoney(sub)}</td>
+    <td id="pcom-vcot-${i}" style="font-size:12px;white-space:nowrap">${_pcomVentaHTML(it).vcot}</td>
+    ${_gerV ? `<td id="pcom-util-${i}" style="font-size:12px;white-space:nowrap">${_pcomVentaHTML(it).util}</td>` : ''}
     <td style="text-align:center"><input type="checkbox" id="pcom-chk-${i}" ${it.comprado?'checked':''} onchange="pcomUpd(${i},'comprado',this.checked)" title="Marcar cuando ya se le compró al proveedor" style="width:17px;height:17px;cursor:pointer;accent-color:#2eaa4a"></td>
     <td><input type="number" min="0" step="any" id="pcom-rec-${i}" value="${_remiEsc(it.recibida)}" onchange="pcomUpd(${i},'recibida',this.value)" placeholder="0" title="Cantidad que ya llegó" style="width:60px;${inS}"></td>
     <td id="pcom-est-${i}"><span style="font-size:11px;font-weight:700;color:${e.col}">${e.txt}</span></td>
@@ -38338,12 +38346,87 @@ function pcomRenderItems(){
       <button onclick="pcomDividir(${i})" title="Dividir línea en otro proveedor" style="background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px">✂️</button>
       <button onclick="pcomDelItem(${i})" title="Quitar" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px">×</button>
     </td>
-  </tr>`;}).join('')||'<tr><td colspan="13" style="text-align:center;color:var(--text-muted);padding:16px">Agrega líneas con el botón de arriba ↑</td></tr>';
+  </tr>`;}).join('')||'<tr><td colspan="'+(_gerV?15:14)+'" style="text-align:center;color:var(--text-muted);padding:16px">Agrega líneas con el botón de arriba ↑</td></tr>';
+  try { _pcomVentaPie(); _pcomVentaAsegurar(); } catch(_) {}   // v388
   pcomRenderResumen();
   pcomRenderOCs();
   pcomSyncCotizHeader();
   pcomRenderProgreso();
   _pcomBodAsegurar();   // v373
+}
+// ── v388 (15-dic-2026): «VR. COTIZADO» Y «UTILIDAD» EN LAS LÍNEAS DEL PLAN ──
+// Pedido de Andrea: una columna con el valor cotizado (lo ven todos) y otra con la utilidad (solo gerencia
+// y Andrea). Es solo lectura: no guarda nada ni cambia el plan. El precio sale de la cotización de cada
+// línea (mismo cruce por descripción que el reporte «💰 Utilidad»: _pcomPreciosVenta, que lee del servidor).
+// Si la línea no aparece en la cotización (agregada a mano o con la descripción cambiada) se muestra «—».
+function _pcomVentaUnit(it){
+  const c = pcom_current, pv = c && c._pv;
+  if (!pv) return undefined;                                   // todavía cargando
+  const k = pv.norm(it && it.descripcion); if (!k) return null;
+  const m = pv.porCotiz[String((it && it.cotizacion) || '').trim()];
+  const v = (m && m[k] != null) ? m[k] : pv.global[k];
+  return (v == null || !(v > 0)) ? null : v;
+}
+function _pcomVentaHTML(it){
+  const vu = _pcomVentaUnit(it);
+  const gris = t => '<span style="color:var(--text-muted)">' + t + '</span>';
+  if (vu === undefined) return { vcot: gris('…'), util: gris('…') };
+  if (vu === null) return { vcot: '<span style="color:var(--text-muted)" title="No encontré este ítem en la cotización: la descripción cambió o la línea se agregó a mano.">—</span>', util: gris('—') };
+  const cant = parseFloat(it.cantidad) || 0, costo = parseFloat(it.costo_unit);
+  const chico = t => '<div style="font-size:10.5px;color:var(--text-muted)">' + t + '</div>';
+  const vcot = _pcomMoney(vu) + chico('total ' + _pcomMoney(vu * cant));
+  if (!(costo > 0)) return { vcot: vcot, util: '<span style="color:#fbbf24" title="Sin costo no se puede calcular la utilidad.">sin costo</span>' };
+  const ut = (vu - costo) * cant, pc = (vu - costo) / vu * 100;
+  const col = ut < 0 ? '#f87171' : '#4ade80';
+  return { vcot: vcot, util: '<span style="color:' + col + ';font-weight:700">' + _pcomMoney(ut) + '</span>'
+    + '<div style="font-size:10.5px;color:' + col + '">' + pc.toFixed(1).replace('.', ',') + ' %</div>' };
+}
+function _pcomVentaPintar(i){
+  const c = pcom_current; if (!c || !c.items[i]) return;
+  const h = _pcomVentaHTML(c.items[i]);
+  const a = document.getElementById('pcom-vcot-' + i); if (a) a.innerHTML = h.vcot;
+  const b = document.getElementById('pcom-util-' + i); if (b && pcomEsGerencia()) b.innerHTML = h.util;
+}
+// Total cotizado de las líneas que cruzan (todos) + costo y utilidad de esas mismas líneas (gerencia y Andrea).
+function _pcomVentaPie(){
+  const el = document.getElementById('pcom-venta-pie'); if (!el) return;
+  const c = pcom_current;
+  if (!c || !c._pv || !c.items.length) { el.innerHTML = ''; return; }
+  let tv = 0, sinCruce = 0, uv = 0, uc = 0, sinCosto = 0;
+  c.items.forEach(it => {
+    if (!String(it.descripcion || '').trim()) return;
+    const vu = _pcomVentaUnit(it), cant = parseFloat(it.cantidad) || 0, costo = parseFloat(it.costo_unit);
+    if (vu == null) { sinCruce++; return; }
+    tv += vu * cant;
+    if (costo > 0) { uv += vu * cant; uc += costo * cant; } else sinCosto++;
+  });
+  let h = 'Valor cotizado de estas líneas (antes de IVA): <b style="color:var(--gold)">' + _pcomMoney(tv) + '</b>'
+    + (sinCruce ? ' · ' + sinCruce + ' línea(s) sin precio en la cotización' : '');
+  if (pcomEsGerencia()) {
+    const u = uv - uc;
+    h += ' &nbsp;·&nbsp; Utilidad: <b style="color:' + (u < 0 ? '#f87171' : '#4ade80') + '">' + _pcomMoney(u) + '</b>'
+      + (uv ? ' (' + (u / uv * 100).toFixed(1).replace('.', ',') + ' %)' : '')
+      + (sinCosto ? ' · ' + sinCosto + ' línea(s) sin costo, no entran en la utilidad' : '')
+      + ' <span style="opacity:.75">— sin fletes ni otros gastos; el detalle completo está en «Centro de costos»</span>';
+  }
+  el.innerHTML = h;
+}
+// Trae los precios de venta una vez por plan abierto (y otra vez si se le suma otra cotización). No repinta
+// la tabla entera: solo rellena las dos columnas, para no borrar lo que la persona esté escribiendo.
+function _pcomVentaAsegurar(){
+  const c = pcom_current; if (!c) return;
+  const ids = pcomCotizIds(c), key = ids.join('|');
+  if (c._pvKey === key || c._pvCargando === key) return;
+  c._pvCargando = key;
+  const listo = pv => {
+    if (c._pvCargando !== key) return;                         // ya se pidió otra combinación de cotizaciones
+    c._pv = pv; c._pvKey = key; c._pvCargando = null;
+    if (pcom_current !== c) return;
+    c.items.forEach((_, i) => _pcomVentaPintar(i));
+    _pcomVentaPie();
+  };
+  _pcomPreciosVenta(ids).then(listo)
+    .catch(() => listo({ porCotiz: {}, global: {}, norm: s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ') }));
 }
 // ── v373 (28-nov-2026): LAS LÍNEAS DE BODEGA TRAEN EL COSTO DEL INVENTARIO ──
 // Pedido del usuario: «en los planes de compra, que traiga el valor del inventario cuando sea de bodega».
