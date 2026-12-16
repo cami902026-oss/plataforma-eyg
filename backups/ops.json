@@ -6696,6 +6696,60 @@
   "fecha_comprometida": "2026-09-30"
  },
  {
+  "id": 264,
+  "numero": "OP-2026-0272",
+  "cotizacion_id": "LM2662",
+  "oc_cliente": "OC-3136",
+  "oc_archivo": null,
+  "cliente": "CIAM",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 149400,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-16T15:30:30.092547+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-16T15:46:36.720264+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-18"
+ },
+ {
   "id": 155,
   "numero": "OP-2026-0161",
   "cotizacion_id": "LM2308",
@@ -8648,6 +8702,60 @@
   "fecha_comprometida": "2026-10-29"
  },
  {
+  "id": 211,
+  "numero": "OP-2026-0217",
+  "cotizacion_id": "LM2428",
+  "oc_cliente": "COM-002275",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 903180,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-11-19T20:49:24.400378+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-16T16:41:18.664019+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-11-22"
+ },
+ {
   "id": 147,
   "numero": "OP-2026-0152",
   "cotizacion_id": "LM2324-1",
@@ -9962,78 +10070,6 @@
   "fecha_comprometida": "2026-11-20"
  },
  {
-  "id": 206,
-  "numero": "OP-2026-0212",
-  "cotizacion_id": "LM2343",
-  "oc_cliente": "COM-000394",
-  "oc_archivo": null,
-  "cliente": "ANDES OPERATING",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 7961873,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "Pedido nuevo de ANDES (18-nov-2026) bajo el contrato marco COM-000394: LM2343 sin el filtro (item 3) + silicona de la LM1941 (item 10). La LM1941 ya estaba facturada con la 617 por un pedido anterior: esa factura NO es de este pedido.",
-  "deleted": false,
-  "created_by": "claude",
-  "created_at": "2026-11-18T17:42:19.928688+00:00",
-  "updated_by": "claude",
-  "updated_at": "2026-11-18T17:42:19.928688+00:00",
-  "extra": {
-   "cotiz_ids": [
-    "LM2343",
-    "LM1941"
-   ],
-   "cotiz_extra": [
-    {
-     "at": "2026-11-18T17:42:12.231630+00:00",
-     "id": "LM1941",
-     "por": "claude",
-     "nota": "Pedido nuevo del cliente sobre una cotizacion ya facturada (617): solo el item 10, silicona grey x8",
-     "uids": [
-      "f111f9da-1813-4eee-9c58-72935e43084e"
-     ],
-     "items": 1,
-     "valor": 246896
-    }
-   ]
-  },
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-11-25"
- },
- {
   "id": 225,
   "numero": "OP-2026-0231",
   "cotizacion_id": "LM2578",
@@ -11130,60 +11166,6 @@
   "envio_medio": "CAMION_EG",
   "envio_detalle": "NICOLAS",
   "fecha_comprometida": "2026-11-29"
- },
- {
-  "id": 211,
-  "numero": "OP-2026-0217",
-  "cotizacion_id": "LM2428",
-  "oc_cliente": null,
-  "oc_archivo": null,
-  "cliente": "ANDES OPERATING",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 903180,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": null,
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-11-19T20:49:24.400378+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-11-19T20:49:27.920131+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-11-22"
  },
  {
   "id": 210,
@@ -12786,6 +12768,60 @@
   "fecha_comprometida": "2026-12-14"
  },
  {
+  "id": 265,
+  "numero": "OP-2026-0273",
+  "cotizacion_id": "LM2359-1",
+  "oc_cliente": "LM2359-1",
+  "oc_archivo": null,
+  "cliente": "TGI",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 507200,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-16T15:50:01.1886+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-16T16:13:18.556566+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-18"
+ },
+ {
   "id": 250,
   "numero": "OP-2026-0258",
   "cotizacion_id": "LM2621-1",
@@ -12894,6 +12930,60 @@
   "fecha_comprometida": "2026-12-11"
  },
  {
+  "id": 256,
+  "numero": "OP-2026-0264",
+  "cotizacion_id": "LM2594",
+  "oc_cliente": "COM-000394",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 4861768,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-14T16:36:54.602031+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-16T16:43:46.770118+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-16"
+ },
+ {
   "id": 254,
   "numero": "OP-2026-0262",
   "cotizacion_id": "LM2602",
@@ -12939,60 +13029,6 @@
   "created_at": "2026-12-14T15:05:12.542435+00:00",
   "updated_by": "alexandra",
   "updated_at": "2026-12-14T15:07:23.481997+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-16"
- },
- {
-  "id": 256,
-  "numero": "OP-2026-0264",
-  "cotizacion_id": "LM2594",
-  "oc_cliente": "COM-000394",
-  "oc_archivo": null,
-  "cliente": "ANDES OPERATING",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 4861768,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-14T16:36:54.602031+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-14T16:37:23.242659+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -13270,5 +13306,77 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-17"
+ },
+ {
+  "id": 206,
+  "numero": "OP-2026-0212",
+  "cotizacion_id": "LM2343",
+  "oc_cliente": "COM-000394",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 7961873,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "Pedido nuevo de ANDES (18-nov-2026) bajo el contrato marco COM-000394: LM2343 sin el filtro (item 3) + silicona de la LM1941 (item 10). La LM1941 ya estaba facturada con la 617 por un pedido anterior: esa factura NO es de este pedido.",
+  "deleted": false,
+  "created_by": "claude",
+  "created_at": "2026-11-18T17:42:19.928688+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-16T16:34:44.733888+00:00",
+  "extra": {
+   "cotiz_ids": [
+    "LM2343",
+    "LM1941"
+   ],
+   "cotiz_extra": [
+    {
+     "at": "2026-11-18T17:42:12.231630+00:00",
+     "id": "LM1941",
+     "por": "claude",
+     "nota": "Pedido nuevo del cliente sobre una cotizacion ya facturada (617): solo el item 10, silicona grey x8",
+     "uids": [
+      "f111f9da-1813-4eee-9c58-72935e43084e"
+     ],
+     "items": 1,
+     "valor": 246896
+    }
+   ]
+  },
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-11-25"
  }
 ]
