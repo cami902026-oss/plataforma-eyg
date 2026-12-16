@@ -13224,6 +13224,16 @@ function radMostrarBoton() {
 function _radEl(n) { return document.getElementById(_radPfx + '-' + n); }
 // Módulo de los comerciales: se piden al servidor solo las facturas de ESE vendedor y solo las columnas
 // que se muestran (sin comisiones ni retenciones). Lectura; no escribe nada.
+// v389 (16-dic-2026): pedido de Andrea: al comercial (mario, sheila) NO se le muestra un abono parcial ni un saldo
+// cambiado a mano: mientras la factura no esté pagada completa ve el saldo entero (total con IVA menos retefuente).
+// Solo cambia lo que se pinta en SUS vistas (pendientes, «Mi historial» y sus Excel); no escribe nada en Cartera
+// y andrea/alberto/nelsy siguen viendo el saldo real.
+function _radSaldoComercial(f) {
+  const s = parseFloat(f.saldo) || 0;
+  if (f.estado === 'PAGADA' || s <= 0) return f;
+  const lleno = Math.round(((parseFloat(f.monto_total) || 0) - (parseFloat(f.retefuente) || 0)) * 100) / 100;
+  return lleno > s ? Object.assign({}, f, { saldo: lleno }) : f;
+}
 async function radPaginaInit(forzar) {
   _radPfx = 'radp';
   const pt = document.getElementById('page-title'); if (pt) pt.textContent = 'Facturas radicadas';
@@ -13235,11 +13245,11 @@ async function radPaginaInit(forzar) {
     radRender();
     if (st) st.textContent = '⏳ Leyendo…';
     try {
-      const r = await fetch(UTIL_SB_URL + '/cartera_facturas?select=id,cliente_nombre,nit,numero,oc,fecha_facturacion,fecha_vencimiento,monto_total,saldo,estado,estado_financiero,vendedor'
+      const r = await fetch(UTIL_SB_URL + '/cartera_facturas?select=id,cliente_nombre,nit,numero,oc,fecha_facturacion,fecha_vencimiento,monto_total,saldo,estado,estado_financiero,vendedor,retefuente'
         + '&vendedor=ilike.*' + encodeURIComponent(mio) + '*&estado=neq.ANULADA&saldo=gt.0&order=fecha_vencimiento.asc&limit=5000',
         { headers: { apikey: UTIL_SB_KEY, Authorization: 'Bearer ' + UTIL_SB_KEY }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      _radPropias = await r.json();
+      _radPropias = (await r.json()).map(_radSaldoComercial);
       if (st) st.textContent = '';
     } catch (e) { if (st) st.textContent = '❌ Sin conexión (' + (e && e.message || e) + ')'; _radPropias = _radPropias || []; }
   }
@@ -13620,7 +13630,7 @@ async function radpHistCargar(forzar) {
   try {
     const todas = [];
     for (let off = 0; off < 20000; off += 1000) {   // PostgREST corta en 1.000 filas: se lee por páginas
-      const r = await fetch(UTIL_SB_URL + '/cartera_facturas?select=id,cliente_nombre,nit,numero,oc,cotizacion_id,fecha_facturacion,fecha_vencimiento,fecha_pago,monto_antes_iva,monto_total,saldo,estado,estado_financiero,vendedor'
+      const r = await fetch(UTIL_SB_URL + '/cartera_facturas?select=id,cliente_nombre,nit,numero,oc,cotizacion_id,fecha_facturacion,fecha_vencimiento,fecha_pago,monto_antes_iva,monto_total,saldo,estado,estado_financiero,vendedor,retefuente'
         + '&vendedor=ilike.*' + encodeURIComponent(mio) + '*&order=id.asc&limit=1000&offset=' + off,
         { headers: { apikey: UTIL_SB_KEY, Authorization: 'Bearer ' + UTIL_SB_KEY }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -13629,7 +13639,7 @@ async function radpHistCargar(forzar) {
       if (lote.length < 1000) break;
     }
     if (!currentUser || currentUser.email !== quien) return;   // cambió de usuario mientras leía
-    _radpHist = todas;
+    _radpHist = todas.map(_radSaldoComercial);
     radpHistPintar();
   } catch (e) {
     if (!currentUser || currentUser.email !== quien || _radpHistDe !== quien) return;   // el error es de la lectura de otro usuario
@@ -13772,12 +13782,16 @@ function _cexTarifaCliente(k) {
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
   return top ? +top[0] : 0;
 }
+// v389 (16-dic-2026): un ABONO PARCIAL no es factura pagada. El abono deja fecha_pago puesta con saldo vivo;
+// antes eso bastaba para mostrarla «Pagada» con la comisión completa. Ahora cuenta solo con el pago completo.
+function _cexPagada(f) { return !!f.fecha_pago && (f.estado === 'PAGADA' || _cexNum(f.saldo) <= 0); }
+function _cexFechaPago(f) { return _cexPagada(f) ? (f.fecha_pago || '') : ''; }
 function _cexFilas() {
   const k = (document.getElementById('cex-cliente') || {}).value || ''; if (!k) return [];
   const cuales = (document.getElementById('cex-cuales') || {}).value || 'pagadas'; const desde = (document.getElementById('cex-desde') || {}).value || '';
   const pct = _cexNum((document.getElementById('cex-pct') || {}).value); const tarifa = _cexTarifaCliente(k);
-  return _cexValidas().filter(f => String(f.cliente_id || f.cliente_nombre) === k && (cuales === 'todas' || f.fecha_pago) && (!desde || (f.fecha_pago || f.fecha_facturacion || '') >= desde))
-    .sort((a, b) => (b.fecha_pago || b.fecha_facturacion || '').localeCompare(a.fecha_pago || a.fecha_facturacion || ''))
+  return _cexValidas().filter(f => String(f.cliente_id || f.cliente_nombre) === k && (cuales === 'todas' || _cexPagada(f)) && (!desde || (_cexFechaPago(f) || f.fecha_facturacion || '') >= desde))
+    .sort((a, b) => (_cexFechaPago(b) || b.fecha_facturacion || '').localeCompare(_cexFechaPago(a) || a.fecha_facturacion || ''))
     .map(f => {
       const base = _cexNum(f.monto_antes_iva); const rfReg = _cexNum(f.retefuente);
       let rfPct, origen;
@@ -13786,7 +13800,7 @@ function _cexFilas() {
       else { rfPct = tarifa; origen = tarifa ? 'supuesta' : 'ninguna'; }
       const rf = origen === 'cartera' ? rfReg : Math.round(base * rfPct / 100);
       const neto = Math.max(0, base - rf);
-      return { f, base, rfPct, rf, origen, neto, valor: Math.round(neto * pct / 100), pagada: !!f.fecha_pago };
+      return { f, base, rfPct, rf, origen, neto, valor: Math.round(neto * pct / 100), pagada: _cexPagada(f), abono: (!_cexPagada(f) && _cexNum(f.valor_recibido) > 0) ? _cexNum(f.valor_recibido) : 0 };
     });
 }
 function cexRfSet(id, v) { _cexRf[id] = _cexNum(v); cexRender(); }
@@ -13808,7 +13822,7 @@ function cexRender() {
     + filas.map(r => { const f = r.f; return '<tr>'
       + '<td style="' + td + '"><b>#' + _cmkEsc(f.numero || '—') + '</b>' + (f.oc ? '<div class="abs-count" style="margin:1px 0 0;font-size:10.5px">OC ' + _cmkEsc(f.oc) + '</div>' : '') + '</td>'
       + '<td style="' + td + 'white-space:nowrap">' + (r.pagada ? 'pagó ' + _cmkFecha(f.fecha_pago) : 'fact. ' + _cmkFecha(f.fecha_facturacion)) + '</td>'
-      + '<td style="' + td + '">' + (r.pagada ? _vinChip('aprobado', '✅ Pagada') : _vinChip('pendiente', '⏳ Pendiente')) + '</td>'
+      + '<td style="' + td + '">' + (r.pagada ? _vinChip('aprobado', '✅ Pagada') : _vinChip('pendiente', '⏳ Pendiente')) + (r.abono ? '<div class="abs-count" style="margin:2px 0 0;font-size:10.5px">abonó ' + _cnuFmt(r.abono) + ' · falta ' + _cnuFmt(_cexNum(f.saldo)) + '</div>' : '') + '</td>'
       + '<td style="' + td + 'text-align:right;white-space:nowrap">' + _cnuFmt(r.base) + '</td>'
       + '<td style="' + td + 'text-align:right;white-space:nowrap"><div style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="number" value="' + r.rfPct + '" min="0" max="20" step="0.05" style="width:62px;padding:4px 6px;font-size:12px;text-align:right" title="% de retefuente sobre el valor sin IVA" onchange="cexRfSet(' + f.id + ',this.value)">%'
       + (r.origen === 'manual' ? '<button class="btn btn-ghost" style="padding:2px 6px;font-size:11px" title="Volver al valor de Cartera" onclick="cexRfReset(' + f.id + ')">↩️</button>' : '') + '</div>'
@@ -13820,7 +13834,7 @@ function cexRender() {
 function cexExportar() {
   const filas = _cexFilas(); if (!filas.length) { showToast('Elige un cliente con facturas', 'info'); return; }
   const pct = _cexNum((document.getElementById('cex-pct') || {}).value); const sel = document.getElementById('cex-cliente'); const cli = sel.options[sel.selectedIndex].textContent.replace(/ \(\d+\)$/, '');
-  const rows = filas.map(r => ({ 'Cliente': cli, 'Factura': r.f.numero || '', 'OC': r.f.oc || '', 'Fecha factura': r.f.fecha_facturacion || '', 'Pagó el cliente': r.f.fecha_pago || '', 'Estado': r.pagada ? 'PAGADA' : 'PENDIENTE',
+  const rows = filas.map(r => ({ 'Cliente': cli, 'Factura': r.f.numero || '', 'OC': r.f.oc || '', 'Fecha factura': r.f.fecha_facturacion || '', 'Pagó el cliente': _cexFechaPago(r.f), 'Estado': r.pagada ? 'PAGADA' : (r.abono ? 'ABONO PARCIAL' : 'PENDIENTE'),
     'Valor sin IVA': r.base, '% retefuente': r.rfPct, 'Retefuente': r.rf, 'Origen retefuente': r.origen, 'Neto': r.neto, '% comisión': pct, 'Comisión': r.valor }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'COMISION EXTERNA');
   XLSX.writeFile(wb, 'Comision_Externa_' + cli.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30) + '_' + _cmkHoy() + '.xlsx');
