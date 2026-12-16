@@ -13752,6 +13752,14 @@
   "at": "2026-12-14T22:50:58.851432+00:00"
  },
  {
+  "id": 3111,
+  "op_id": 262,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2146-1 · 12 ítems · O.C. 4000000261 · pedido nuevo del cliente, independiente de OP-2026-0127 (creada por datos a pedido de Andrea, 15-dic-2026)",
+  "usuario": "andrea",
+  "at": "2026-12-15T16:16:56.815275+00:00"
+ },
+ {
   "id": 1761,
   "op_id": 148,
   "evento": "a_compras",
@@ -15184,6 +15192,14 @@
   "at": "2026-12-14T22:51:16.424953+00:00"
  },
  {
+  "id": 3112,
+  "op_id": 262,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0270 · 6 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-15T16:33:55.076521+00:00"
+ },
+ {
   "id": 1919,
   "op_id": 156,
   "evento": "enviada_aprobacion",
@@ -16392,6 +16408,14 @@
   "at": "2026-12-14T22:51:27.607139+00:00"
  },
  {
+  "id": 3113,
+  "op_id": 262,
+  "evento": "items_unificados",
+  "detalle": "Se unificaron los 12 renglones en 6 sumando los dos destinos (LICA + LCNO) y se corrigieron las cantidades del plan CC-OP-2026-0270 · por datos, a pedido de Andrea, 15-dic-2026",
+  "usuario": "andrea",
+  "at": "2026-12-15T16:41:24.43693+00:00"
+ },
+ {
   "id": 2045,
   "op_id": 173,
   "evento": "a_compras",
@@ -16758,6 +16782,22 @@
   "detalle": "CC-OP-2026-0267 · 2 líneas (0 de bodega)",
   "usuario": "alexandra",
   "at": "2026-12-14T22:02:27.185878+00:00"
+ },
+ {
+  "id": 3105,
+  "op_id": 256,
+  "evento": "certificado_no_aplica",
+  "detalle": "ACEITE PENETRANTE ",
+  "usuario": "alexandra",
+  "at": "2026-12-15T14:13:01.826098+00:00"
+ },
+ {
+  "id": 3114,
+  "op_id": 263,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2659 · 28 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-15T20:26:37.961059+00:00"
  },
  {
   "id": 2052,
@@ -17582,6 +17622,22 @@
   "detalle": "Remisión 26473 (hecha aparte) · 1 ítem(s) despachados",
   "usuario": "andrea",
   "at": "2026-12-14T22:34:59.510668+00:00"
+ },
+ {
+  "id": 3106,
+  "op_id": 261,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2653 · 1 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-15T16:03:24.746726+00:00"
+ },
+ {
+  "id": 3115,
+  "op_id": 263,
+  "evento": "stock_confirmado",
+  "detalle": "CARBON STEEL, BLIND FLANGE, ASTM A-105, DIMENSIONS AS PER ASME B16.5, RAISED FACE FLANGED END  4\" X 150  → bodega 22000135",
+  "usuario": "alexandra",
+  "at": "2026-12-15T20:28:10.505667+00:00"
  },
  {
   "id": 2120,
@@ -19064,6 +19120,22 @@
   "at": "2026-12-14T22:35:31.96764+00:00"
  },
  {
+  "id": 3107,
+  "op_id": 261,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0269 · 1 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-15T16:12:51.416928+00:00"
+ },
+ {
+  "id": 3116,
+  "op_id": 263,
+  "evento": "stock_confirmado",
+  "detalle": "CARBON STEEL, ELBOW 90 DEGREES, LONG RADIUS, ASTM A 234 GR. WPB, DIMENSIONS AS PER ASME B16.9, BEVELED ENDS AS PER ASME B16.25  3\" SCH 40 → bodega 19000124",
+  "usuario": "alexandra",
+  "at": "2026-12-15T20:28:14.091735+00:00"
+ },
+ {
   "id": 2266,
   "op_id": 170,
   "evento": "cerrada",
@@ -20376,6 +20448,14 @@
   "at": "2026-12-14T22:30:10.315078+00:00"
  },
  {
+  "id": 3108,
+  "op_id": 261,
+  "evento": "a_compras",
+  "detalle": "1 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-15T16:15:19.126925+00:00"
+ },
+ {
   "id": 2398,
   "op_id": 200,
   "evento": "certificado",
@@ -21262,6 +21342,22 @@
   "detalle": "CABLE INSTRUMENTACION 1x(2x16+20D) F.AL-GRL 300V 105°PLTC-UV FR-PVC BC NG",
   "usuario": "andrea",
   "at": "2026-12-14T22:35:39.617308+00:00"
+ },
+ {
+  "id": 3109,
+  "op_id": 261,
+  "evento": "enviada_aprobacion",
+  "detalle": "1 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-15T16:15:24.850077+00:00"
+ },
+ {
+  "id": 3110,
+  "op_id": 261,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-15T16:15:47.620387+00:00"
  },
  {
   "id": 2468,
