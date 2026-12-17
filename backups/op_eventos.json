@@ -15240,6 +15240,22 @@
   "at": "2026-12-16T16:43:56.312972+00:00"
  },
  {
+  "id": 3145,
+  "op_id": 265,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-16T18:51:45.634135+00:00"
+ },
+ {
+  "id": 3153,
+  "op_id": 258,
+  "evento": "certificado",
+  "detalle": "EMPAQUE FLEXITALICO 5\" X 150 SS304",
+  "usuario": "andrea",
+  "at": "2026-12-16T19:04:26.827311+00:00"
+ },
+ {
   "id": 1919,
   "op_id": 156,
   "evento": "enviada_aprobacion",
@@ -16488,6 +16504,22 @@
   "at": "2026-12-16T16:46:09.385107+00:00"
  },
  {
+  "id": 3146,
+  "op_id": 265,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-16T18:52:04.221968+00:00"
+ },
+ {
+  "id": 3154,
+  "op_id": 258,
+  "evento": "certificado",
+  "detalle": "EMPAQUE FLEXITALICO 5\" X 150 SS304",
+  "usuario": "andrea",
+  "at": "2026-12-16T19:04:28.928671+00:00"
+ },
+ {
   "id": 2045,
   "op_id": 173,
   "evento": "a_compras",
@@ -16910,6 +16942,22 @@
   "detalle": "3 ítems",
   "usuario": "alexandra",
   "at": "2026-12-16T16:43:48.113757+00:00"
+ },
+ {
+  "id": 3147,
+  "op_id": 265,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26486 (hecha aparte) · 1 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-16T18:52:29.901153+00:00"
+ },
+ {
+  "id": 3155,
+  "op_id": 258,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26476 (hecha aparte) · 1 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-16T19:05:42.00239+00:00"
  },
  {
   "id": 2052,
@@ -17758,6 +17806,54 @@
   "detalle": "1 ítems",
   "usuario": "alexandra",
   "at": "2026-12-16T16:13:20.422909+00:00"
+ },
+ {
+  "id": 3138,
+  "op_id": 258,
+  "evento": "origen_desde_plan",
+  "detalle": "EMPAQUE FLEXITALICO 5\" X 150 SS304 · compras lo pasó a BODEGA en el plan CC-OP-2026-0266 · falta confirmar cuál producto es",
+  "usuario": "alexandra",
+  "at": "2026-12-16T18:21:57.712479+00:00"
+ },
+ {
+  "id": 3148,
+  "op_id": 265,
+  "evento": "enviada",
+  "detalle": "Transportadora · servientrega",
+  "usuario": "andrea",
+  "at": "2026-12-16T18:55:05.356673+00:00"
+ },
+ {
+  "id": 3156,
+  "op_id": 255,
+  "evento": "enviada_aprobacion",
+  "detalle": "2 ítems",
+  "usuario": "andrea",
+  "at": "2026-12-16T22:22:43.315585+00:00"
+ },
+ {
+  "id": 3157,
+  "op_id": 255,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-16T22:22:50.607455+00:00"
+ },
+ {
+  "id": 3158,
+  "op_id": 255,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-16T22:22:59.759543+00:00"
+ },
+ {
+  "id": 3159,
+  "op_id": 255,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26474 (hecha aparte) · 2 ítem(s) despachados · descontados del inventario: 22000140 (10)",
+  "usuario": "andrea",
+  "at": "2026-12-16T22:23:50.554058+00:00"
  },
  {
   "id": 2120,
@@ -19264,6 +19360,46 @@
   "at": "2026-12-16T16:34:39.468683+00:00"
  },
  {
+  "id": 3139,
+  "op_id": 258,
+  "evento": "a_compras",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-16T18:22:31.177443+00:00"
+ },
+ {
+  "id": 3149,
+  "op_id": 258,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-16T18:57:00.30197+00:00"
+ },
+ {
+  "id": 3150,
+  "op_id": 258,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-16T18:57:22.53441+00:00"
+ },
+ {
+  "id": 3160,
+  "op_id": 221,
+  "evento": "cerrada",
+  "detalle": "Despachada, con certificados y facturada · factura 795 (cierre por datos a pedido de Andrea, 16-dic-2026)",
+  "usuario": "andrea",
+  "at": "2026-12-17T03:57:09.091393+00:00"
+ },
+ {
+  "id": 3161,
+  "op_id": 219,
+  "evento": "cerrada",
+  "detalle": "Despachada y facturada (la OP no requiere certificados) · factura 777 (cierre por datos a pedido de Andrea, 16-dic-2026)",
+  "usuario": "andrea",
+  "at": "2026-12-17T03:57:14.197725+00:00"
+ },
+ {
   "id": 2266,
   "op_id": 170,
   "evento": "cerrada",
@@ -20608,6 +20744,46 @@
   "at": "2026-12-16T16:34:47.262275+00:00"
  },
  {
+  "id": 3140,
+  "op_id": 258,
+  "evento": "enviada_aprobacion",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-16T18:22:38.557175+00:00"
+ },
+ {
+  "id": 3142,
+  "op_id": 253,
+  "evento": "a_compras",
+  "detalle": "5 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-16T18:23:28.551731+00:00"
+ },
+ {
+  "id": 3144,
+  "op_id": 253,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-16T18:23:48.301814+00:00"
+ },
+ {
+  "id": 3151,
+  "op_id": 258,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26476 (hecha aparte) · 1 ítem(s) despachados · descontados del inventario: 90000034 (6)",
+  "usuario": "andrea",
+  "at": "2026-12-16T18:57:40.530763+00:00"
+ },
+ {
+  "id": 3162,
+  "op_id": 246,
+  "evento": "cerrada",
+  "detalle": "Despachada, con certificados y facturada · factura 791 (reemplaza a la 790, anulada con nota crédito; cierre por datos a pedido de Andrea, 16-dic-2026)",
+  "usuario": "andrea",
+  "at": "2026-12-17T04:06:10.68558+00:00"
+ },
+ {
   "id": 2398,
   "op_id": 200,
   "evento": "certificado",
@@ -21526,6 +21702,38 @@
   "detalle": "pendiente_aprobacion",
   "usuario": "sistema",
   "at": "2026-12-16T16:34:55.831862+00:00"
+ },
+ {
+  "id": 3141,
+  "op_id": 258,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-16T18:22:49.001618+00:00"
+ },
+ {
+  "id": 3143,
+  "op_id": 253,
+  "evento": "enviada_aprobacion",
+  "detalle": "5 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-16T18:23:43.677378+00:00"
+ },
+ {
+  "id": 3152,
+  "op_id": 258,
+  "evento": "enviada",
+  "detalle": "Transportadora · SERVIENTREGA",
+  "usuario": "andrea",
+  "at": "2026-12-16T18:58:07.125572+00:00"
+ },
+ {
+  "id": 3163,
+  "op_id": 246,
+  "evento": "valor_ajustado",
+  "detalle": "Valor de venta 50.652.000 -> 50.491.200 (804 m a 62.800, antes 63.000): se iguala a la factura 791 y a la cotización LM2613 (por datos, a pedido de Andrea, 16-dic-2026)",
+  "usuario": "andrea",
+  "at": "2026-12-17T04:10:41.815204+00:00"
  },
  {
   "id": 2468,
