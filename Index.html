@@ -2335,6 +2335,18 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
             </div>
             <div id="bsc-res" style="margin-top:14px;"></div>
           </div>
+          <!-- v391 · ¿Por qué no cierra una OP? Solo lectura. Código: bscOp*. -->
+          <div class="card" style="padding:18px;margin-top:16px;">
+            <div class="config-title" style="margin:0 0 4px;">🔒 ¿Por qué no cierra una OP?</div>
+            <div class="abs-count" style="margin-bottom:12px;">Escribe el número de la orden (ej. 229) o el nombre del cliente y verás qué le falta: despacho, certificados, factura o remisión firmada. Solo consulta: no cierra ni cambia nada.</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="bsc-op-q" placeholder="Número de OP o cliente (ej. 229, CIAM)" onkeydown="if(event.key==='Enter')bscOpBuscar()" style="flex:1;min-width:220px;padding:10px 12px;">
+              <button class="btn btn-primary" onclick="bscOpBuscar()" style="width:auto;font-size:13px;padding:10px 18px;">Buscar</button>
+              <button class="btn btn-secondary" onclick="bscOpBuscar(true)" style="width:auto;font-size:12px;padding:10px 14px;">📋 Todas las abiertas</button>
+              <button class="btn btn-secondary" onclick="bscOpExcel()" style="width:auto;font-size:12px;padding:10px 14px;">⬇️ Excel</button>
+            </div>
+            <div id="bsc-op-res" style="margin-top:14px;"></div>
+          </div>
         </div>
       </div>
       <div class="page" id="page-precios">
@@ -34659,6 +34671,123 @@ function bscExcel() {
   ws['!cols'] = [20, 11, 20, 11, 60, 10, 22, 26, 15, 12, 14, 30].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Trazabilidad');
   XLSX.writeFile(wb, 'Trazabilidad_colada_' + d.q.replace(/[^A-Za-z0-9_-]+/g, '_') + '.xlsx');
+}
+
+// ── v391 (16-dic-2026) · ¿POR QUÉ NO CIERRA UNA OP? ─────────────────────────
+// Pedido de Andrea: escribir una OP (o un cliente) y que diga qué le falta para cerrarse. Usa las MISMAS
+// cuatro compuertas de opCerrarRevisar (despachado · certificados · facturada · remisión firmada), pero
+// leyendo del servidor en bloque, para poder revisar también todas las abiertas de una vez.
+// Solo lectura: no cambia ningún dato ni cierra nada. Solo andrea (bscPuede).
+let _bscOpUlt = null, _bscOpOcupado = false;
+function _bscIn(vals) { return vals.map(v => encodeURIComponent('"' + String(v).replace(/"/g, '') + '"')).join(','); }
+async function _bscPorTrozos(vals, n, fn) { let out = []; for (let i = 0; i < vals.length; i += n) out = out.concat((await fn(vals.slice(i, i + n))) || []); return out; }
+function _bscOpEstado(e) {
+  const m = { borrador: 'Borrador', compras: 'En compras', pendiente_aprobacion: 'Pendiente de aprobación', aprobada: 'Aprobada', en_ejecucion: 'En ejecución', despachada: 'Despachada', cerrada: 'Cerrada', anulada: 'Anulada', rechazada: 'Rechazada' };
+  m[OP_CUSTODIA] = 'Facturada · sin despachar';
+  return m[e] || String(e || '—').replace(/_/g, ' ');
+}
+function _bscOpEvaluar(o, its, certs, cots, rems, con, firmOk) {
+  const corta = l => l.slice(0, 6).join(' · ') + (l.length > 6 ? ' · y ' + (l.length - 6) + ' más' : '');
+  const nom = i => 'ítem ' + (i.item == null ? '?' : i.item) + ' ' + _bscDesc(i.descripcion).slice(0, 45);
+  const r = { o: o, cerrada: o.estado === 'cerrada', faltan: [], nIts: its.length };
+  const enCust = o.estado === OP_CUSTODIA;
+  const noDesp = its.filter(i => i.estado !== 'despachado');
+  r.okDesp = its.length > 0 && !noDesp.length && !enCust;
+  r.detDesp = !its.length ? 'sin ítems' : (its.length - noDesp.length) + ' de ' + its.length;
+  if (!its.length) r.faltan.push('La orden no tiene ítems.');
+  else if (noDesp.length) r.faltan.push('<b>Despachar</b> ' + noDesp.length + ' de ' + its.length + ' ítems: ' + opEsc(corta(noDesp.map(nom))) + '.');
+  else if (enCust) r.faltan.push('<b>Sacar el material</b>: está facturado pero sigue en custodia de E&amp;G (registrar con 🚚 «Salió el material»).');
+  const noAplica = o.requiere_certificados === false;
+  const cta = _opCertsCuenta({ _certs: certs }, its);
+  r.okCert = noAplica || !!(cta && cta.listo);
+  r.detCert = noAplica ? 'no los requiere' : (cta.conCert + ' de ' + cta.aplican);
+  if (!r.okCert && its.length) { const sin = its.filter(i => !cta.con[i.id] && !cta.na[i.id]);
+    r.faltan.push('<b>Certificados</b>: faltan ' + sin.length + ' de ' + cta.aplican + ' (' + opEsc(corta(sin.map(nom))) + '). Se sube el PDF en la OP, o se marca «no aplica».'); }
+  const cids = opCotizIds(o), facts = [], sinFact = [];
+  cids.forEach(c => { const x = cots[c] || {}, est = x.estado || x.est2 || '', fac = String(x.fac || '').trim();
+    if (est === 'Facturada' && fac) facts.push(c + ': ' + fac);
+    else sinFact.push(c + ' (' + (est ? (est === 'Facturada' ? 'Facturada, sin número de factura' : est) : 'no se encontró') + ')'); });
+  r.okFact = cids.length > 0 && !sinFact.length;
+  r.detFact = r.okFact ? facts.join(' · ') : (cids.length ? 'falta' : 'sin cotización');
+  if (!cids.length) r.faltan.push('<b>Factura</b>: la orden no tiene cotización ligada.');
+  else if (sinFact.length) r.faltan.push('<b>Facturar</b> ' + opEsc(sinFact.join(' · ')) + ': la cotización debe quedar «Facturada» con su número de factura.');
+  const vistas = {}, exig = [];
+  rems.forEach(x => { if (!x.remision) return; vistas[x.remision] = 1; if (String(x.fecha || '').slice(0, 10) >= OP_FIRM_DESDE && exig.indexOf(x.remision) < 0) exig.push(x.remision); });
+  const sinFirma = exig.filter(x => !con[x]);
+  r.remisiones = Object.keys(vistas);
+  r.firmaAplica = exig.length > 0;
+  r.okFirma = !exig.length || (firmOk && !sinFirma.length);
+  r.detFirma = !exig.length ? 'no se exige' : !firmOk ? 'no se pudo comprobar' : (exig.length - sinFirma.length) + ' de ' + exig.length;
+  if (exig.length && !firmOk) r.faltan.push('<b>Remisión firmada</b>: no se pudo comprobar. Vuelve a buscar.');
+  else if (sinFirma.length) r.faltan.push('<b>Subir la remisión firmada</b> de ' + opEsc(sinFirma.join(' · ')) + '.');
+  r.lista = !r.cerrada && r.okDesp && r.okCert && r.okFact && r.okFirma && ['aprobada', 'en_ejecucion', 'despachada', OP_CUSTODIA].indexOf(o.estado) >= 0;   // la plataforma solo deja cerrar desde estas etapas
+  return r;
+}
+async function bscOpBuscar(todas) {
+  if (!bscPuede() || _bscOpOcupado) return;
+  const inp = document.getElementById('bsc-op-q'), box = document.getElementById('bsc-op-res');
+  if (!inp || !box) return;
+  const q = todas ? '' : String(inp.value || '').replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ .\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!todas && q.length < 2) { showToast('Escribe el número de la OP o el nombre del cliente', 'error'); return; }
+  let filtro, titulo;
+  if (todas) { filtro = 'estado=in.(aprobada,en_ejecucion,despachada,' + OP_CUSTODIA + ')'; titulo = 'Órdenes aprobadas que siguen sin cerrar'; }
+  else if (/^(OP[\s\-]*)?(\d{4}[\s\-]*)?\d{1,4}$/i.test(q)) { const n = ('0000' + q.match(/(\d{1,4})$/)[1]).slice(-4); filtro = 'numero=ilike.' + encodeURIComponent('*-' + n); titulo = 'Orden ' + n; }
+  else { filtro = 'cliente=ilike.' + encodeURIComponent('*' + q + '*') + '&estado=not.in.(anulada,rechazada)'; titulo = 'Órdenes de «' + q + '»'; }
+  _bscOpOcupado = true;
+  box.innerHTML = '<div class="abs-count" style="padding:18px">Revisando…</div>';
+  try {
+    const todasOps = (await absFetchTodo('ops?select=*&deleted=is.false&' + filtro + '&order=id.desc')) || [];
+    const ops = todasOps.slice(0, 120), ids = ops.map(o => o.id);
+    const its = await _bscPorTrozos(ids, 60, t => absFetchTodo('op_items?select=id,op_id,item,descripcion,cantidad,despachada,estado,remision&op_id=in.(' + t.join(',') + ')&order=op_id,id'));
+    const certs = await _bscPorTrozos(ids, 60, t => absFetchTodo('op_certificados?select=id,op_id,op_item_id,tipo&op_id=in.(' + t.join(',') + ')&order=id'));
+    const cids = []; ops.forEach(o => opCotizIds(o).forEach(c => { if (cids.indexOf(c) < 0) cids.push(c); }));
+    const cots = {}; (await _bscPorTrozos(cids, 40, t => absFetchTodo('cotizaciones?select=id,estado,fac:extra->>factura,est2:extra->>estado&id=in.(' + _bscIn(t) + ')&order=id'))).forEach(c => { cots[c.id] = c; });
+    const nums = ops.map(o => o.numero).filter(Boolean);
+    const rems = await _bscPorTrozos(nums, 40, t => absFetchTodo('remisiones?select=id,remision,fecha,op_numero&op_numero=in.(' + _bscIn(t) + ')&order=id'));
+    const exig = []; rems.forEach(x => { if (x.remision && String(x.fecha || '').slice(0, 10) >= OP_FIRM_DESDE && exig.indexOf(x.remision) < 0) exig.push(x.remision); });
+    const con = {}; let firmOk = true;
+    if (exig.length) { try { (await _bscPorTrozos(exig, 40, t => absFetchTodo('remision_soportes?select=id,remision&anulado=is.false&remision=in.(' + _bscIn(t) + ')&order=id'))).forEach(s => { con[s.remision] = 1; }); }
+      catch (e) { firmOk = false; console.warn('[bsc-op] firmadas:', e && e.message); } }
+    const de = (l, k, v) => l.filter(x => String(x[k]) === String(v));
+    const res = ops.map(o => _bscOpEvaluar(o, de(its, 'op_id', o.id), de(certs, 'op_id', o.id), cots, de(rems, 'op_numero', o.numero), con, firmOk));
+    _bscOpUlt = { titulo: titulo, res: res, total: todasOps.length };
+    _bscOpPintar(_bscOpUlt);
+  } catch (e) {
+    box.innerHTML = '<div class="abs-count" style="padding:18px;color:#fc8181">No se pudo revisar: ' + opEsc(e && e.message || e) + '</div>';
+  } finally { _bscOpOcupado = false; }
+}
+function _bscOpPintar(d) {
+  const box = document.getElementById('bsc-op-res'); if (!box) return;
+  if (!d.res.length) { box.innerHTML = '<div class="abs-count" style="padding:18px">No se encontró ninguna orden de pedido con ese dato.</div>'; return; }
+  const ab = d.res.filter(r => !r.cerrada), listas = ab.filter(r => r.lista);
+  const marca = (ok, det) => '<span style="font-weight:700;color:' + (ok ? '#48bb78' : '#fc8181') + '">' + (ok ? '✓' : '✗') + '</span> <span class="abs-count">' + opEsc(det) + '</span>';
+  const orden = d.res.slice().sort((a, b) => (a.cerrada ? 1 : 0) - (b.cerrada ? 1 : 0) || a.faltan.length - b.faltan.length || String(b.o.numero || '').localeCompare(String(a.o.numero || '')));
+  let h = '<div class="abs-count" style="margin-bottom:6px"><b>' + opEsc(d.titulo) + '</b> · ' + d.res.length + (d.res.length !== 1 ? ' órdenes' : ' orden')
+    + (ab.length ? ' · <b>' + listas.length + '</b> lista' + (listas.length !== 1 ? 's' : '') + ' para cerrar · <b>' + (ab.length - listas.length) + '</b> con algo pendiente' : '')
+    + (d.total > d.res.length ? ' · se muestran las ' + d.res.length + ' más recientes de ' + d.total : '') + '</div>';
+  h += _bscTabla('', ['OP', 'Cliente', 'Estado', 'Despachado', 'Certificados', 'Facturada', 'Remisión firmada', 'Qué le falta para cerrar'],
+    orden.map(r => { const o = r.o;
+      const falta = r.cerrada ? '<span class="abs-count">Cerrada' + (o.cerrada_at ? ' el ' + _bscFecha(o.cerrada_at) : '') + (o.factura ? ' · factura ' + opEsc(o.factura) : '') + '</span>'
+        : r.lista ? '<b style="color:#48bb78">Nada: está lista.</b> <span class="abs-count">Se cierra en la OP con «🔒 Cerrar el pedido».</span>'
+        : (['aprobada', 'en_ejecucion', 'despachada', OP_CUSTODIA].indexOf(o.estado) < 0 ? '<div class="abs-count">Todavía no está aprobada: va en «' + opEsc(_bscOpEstado(o.estado)) + '».</div>' : '')
+          + '<ul style="margin:0 0 0 16px;padding:0">' + r.faltan.map(f => '<li>' + f + '</li>').join('') + '</ul>';
+      return '<tr><td><b>' + opEsc(o.numero || ('#' + o.id)) + '</b><br><span class="abs-count">' + opEsc(opCotizIds(o).join(' · ') || 'sin cotización') + '</span></td><td>' + opEsc(o.cliente || '—')
+        + '</td><td>' + opEsc(_bscOpEstado(o.estado)) + '</td><td>' + marca(r.okDesp, r.detDesp) + '</td><td>' + marca(r.okCert, r.detCert) + '</td><td>' + marca(r.okFact, r.detFact)
+        + '</td><td>' + marca(r.okFirma, r.detFirma) + '</td><td style="min-width:260px">' + falta + '</td></tr>'; }));
+  box.innerHTML = h;
+}
+function bscOpExcel() {
+  const d = _bscOpUlt;
+  if (!d || !d.res.length) { showToast('Primero busca una orden o pulsa «Todas las abiertas»', 'error'); return; }
+  if (typeof XLSX === 'undefined') { showToast('No cargó la librería de Excel. Recarga la página.', 'error'); return; }
+  const sn = ok => ok ? 'SÍ' : 'NO', limpio = t => String(t).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const f = [['OP', 'Cliente', 'Cotización', 'Estado', 'Despachado', 'Certificados', 'Facturada', 'Remisión firmada', 'Lista para cerrar', 'Qué le falta']];
+  d.res.forEach(r => f.push([r.o.numero || '', r.o.cliente || '', opCotizIds(r.o).join(' · '), _bscOpEstado(r.o.estado), sn(r.okDesp) + ' (' + r.detDesp + ')', sn(r.okCert) + ' (' + r.detCert + ')',
+    sn(r.okFact) + ' (' + r.detFact + ')', r.firmaAplica ? sn(r.okFirma) + ' (' + r.detFirma + ')' : 'no se exige', r.cerrada ? 'YA CERRADA' : sn(r.lista), r.cerrada ? '' : r.faltan.map(limpio).join(' | ')]));
+  const ws = XLSX.utils.aoa_to_sheet(f);
+  ws['!cols'] = [15, 30, 18, 22, 16, 16, 22, 18, 14, 110].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Cierre de OP');
+  XLSX.writeFile(wb, 'Por_que_no_cierra_OP_' + new Date().toISOString().slice(0, 10) + '.xlsx');
 }
 
 // 29-sep-2026 · N° del ítem en la COTIZACIÓN para cada línea de la OP (por el
