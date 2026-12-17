@@ -33267,7 +33267,7 @@ async function _opEmparejarLineas(op, its, lineas) {
   }
 
   lineas.forEach(f => {
-    let it = null;
+    let it = null, _porUid = false;
     if (f.item_cot != null && uidPorItemCot) {
       // La cotización de la fila de la remisión; si no la trae, la principal.
       const _cf = String(f.cotizacion_id || op.cotizacion_id || '');
@@ -33277,6 +33277,7 @@ async function _opEmparejarLineas(op, its, lineas) {
       // se cae a ella, que es como funcionaba antes; con dos, no se adivina.
       if (!uid && _cotsOP.length === 1) uid = uidPorItemCot[_cotsOP[0] + '#' + String(f.item_cot)];
       if (uid) it = its.find(x => !usados.has(x.id) && x.cotizacion_item_uid === uid);
+      if (it) _porUid = true;   // v395: emparejó por el puente exacto, no por texto
       // Con el puente armado NO se cae al número: emparejar por un número que ya
       // sabemos que puede estar corrido es peor que no emparejar. Sigue por texto.
     } else if (f.item_cot != null) {
@@ -33287,7 +33288,7 @@ async function _opEmparejarLineas(op, its, lineas) {
       it = its.find(x => !usados.has(x.id) && norm(x.descripcion) === n)
         || its.find(x => !usados.has(x.id) && (norm(x.descripcion).startsWith(n.substring(0, 24)) || n.startsWith(norm(x.descripcion).substring(0, 24))));
     }
-    if (it) { usados.add(it.id); pares.push({ f: f, it: it }); }
+    if (it) { usados.add(it.id); pares.push({ f: f, it: it, _uid: _porUid }); }
   });
 
   // 17-dic-2026 (v394) · la OP-2026-0270 de ARROW con la remisión 26481.
@@ -33296,8 +33297,14 @@ async function _opEmparejarLineas(op, its, lineas) {
   // un solo renglón, quedó a medias (60 de 110) y la OP no pasó a despachada
   // aunque el camión ya había salido.
   // Ahora el renglón que sobra se SUMA al ítem que ya emparejó si es el MISMO
-  // material (misma descripción, exacta) y la suma no pasa de lo pedido. Si se
-  // pasa no se suma: un renglón repetido por error no debe despachar de más.
+  // material (misma descripción, exacta).
+  // v395 · SUMA TAMBIÉN SI SE PASA de lo pedido, y lo marca (`p.pasa`) para que al
+  // ligar salga el aviso: puede ser tubería en metros (6,1 + 6,0 contra 12) o una
+  // remisión grabada dos veces, y eso lo decide quien liga, no la plataforma.
+  // Con el tope de la v394, editar una remisión ya ligada hacía saltar la OP:
+  // subir 50 + 60 a 50 + 65 dejaba de sumar y el ítem bajaba de 110 a 50.
+  // El renglón se suma si es igual al renglón que ya emparejó; contra el nombre
+  // del ítem solo cuando ese par salió por el puente exacto (no por parecido).
   // Un renglón sin cantidad no se suma (al ligar significa «todo el ítem»).
   // Se trabaja sobre una COPIA del renglón: la fila de la remisión no se toca.
   const _qL = f => { const v = parseFloat(f && f.cantidad); return isNaN(v) ? null : Math.abs(v); };
@@ -33307,14 +33314,29 @@ async function _opEmparejarLineas(op, its, lineas) {
     const n = norm(f && f.descripcion), qf = _qL(f);
     if (!n || qf == null) return;
     const p = pares.find(x => {
-      if (norm(x.it.descripcion) !== n && norm((x._f0 || x.f).descripcion) !== n) return false;
-      const qp = _qL(x.f), ped = +x.it.cantidad || 0;
-      return qp != null && ped > 0 && qp + qf <= ped + 0.0001;
+      if (norm((x._f0 || x.f).descripcion) !== n && !(x._uid && norm(x.it.descripcion) === n)) return false;
+      return _qL(x.f) != null;
     });
     if (!p) return;
+    // v395 · UNA FILA IDÉNTICA NO SE SUMA. Mismo N° de ítem de la cotización, misma
+    // cotización, misma descripción y misma cantidad que un renglón que ya entró en
+    // este ítem: eso es la remisión GRABADA DOS VECES (26477, 26472, 26443…), no dos
+    // destinos ni dos tramos. Sumarla despacharía y descontaría el doble. Se cuenta
+    // aparte (`p.repetidas`) para que el aviso lo diga.
+    const _ic = r => String(r && r.item_cot != null ? r.item_cot : '').trim();
+    if (_ic(f) && (p._filas || [p._f0 || p.f]).some(r => _ic(r) === _ic(f)
+        && String(r.cotizacion_id || '') === String(f.cotizacion_id || '')
+        && norm(r.descripcion) === n && _qL(r) === qf)) {
+      p.repetidas = (p.repetidas || 0) + 1;
+      return;
+    }
+    if (!p._filas) p._filas = [p._f0 || p.f];
+    p._filas.push(f);
     if (!p._f0) p._f0 = p.f;                              // el renglón original, intacto
     p.f = Object.assign({}, p.f, { cantidad: _qL(p.f) + qf });
     p.sumadas = (p.sumadas || 0) + 1;                     // renglones de más que entraron en este ítem
+    const _ped = +p.it.cantidad || 0;
+    p.pasa = _ped > 0 && (+p.f.cantidad || 0) > _ped + 0.0001;   // v395: la suma supera lo pedido
   });
   return pares;
 }
@@ -33342,14 +33364,24 @@ async function _remiSincronizarOP(opNumero, num, viejas, nuevas, numAntes) {
   const its = (await absFetch('op_items?op_id=eq.' + o.id + '&order=item.asc&limit=2000')) || [];
   // Un cero es un cero, y una línea vacía no entregó nada: igual que al ligar.
   const q = f => { const v = parseFloat(f && f.cantidad); return isNaN(v) ? 0 : Math.abs(v); };
-  const antes = {}, ahora = {};
-  (await _opEmparejarLineas(o, its, viejas || [])).forEach(p => { antes[p.it.id] = q(p.f); });
+  const antes = {}, ahora = {}, antesSum = {};
+  (await _opEmparejarLineas(o, its, viejas || [])).forEach(p => { antes[p.it.id] = q(p.f); if (p.sumadas) antesSum[p.it.id] = true; });
   (await _opEmparejarLineas(o, its, nuevas || [])).forEach(p => { ahora[p.it.id] = q(p.f); });
   const yo = (currentUser && (currentUser.name || currentUser.email)) || 'SISTEMA';
   const cambios = [];
 
   for (const it of its) {
-    const a = antes[it.id] || 0, b = ahora[it.id] || 0;
+    let a = antes[it.id] || 0; const b = ahora[it.id] || 0;
+    // v395 · Lo ligado ANTES de sumar renglones contaba uno solo: una remisión vieja
+    // con el renglón repetido (360 + 360 contra 360 despachados) dice «antes 720»
+    // pero la OP solo recibió 360. Si al corregirla se le resta la diferencia entera
+    // el ítem quedaría en 0. Al BAJAR, el «antes» no puede ser más de lo que la OP
+    // tiene despachado (ni menos de lo que queda ahora).
+    if (antesSum[it.id] && b < a) {
+      const _ped = +it.cantidad || 0;
+      const _base = (it.estado === 'despachado' && !(+it.despachada)) ? _ped : (+it.despachada || 0);
+      a = Math.min(a, Math.max(_base, b));
+    }
     const renombro = !!numAntes && String(it.remision || '').trim() === String(numAntes);
     if (a === b && !renombro) continue;
     const body = { updated_by: yo };
@@ -33466,16 +33498,30 @@ async function opLigarConfirmar() {
   const norm = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   const pares = await _opEmparejarLineas(op_current, its, g);
 
-  const sueltas = g.length - pares.length - pares.reduce((a, p) => a + (p.sumadas || 0), 0);
+  const sueltas = g.length - pares.length - pares.reduce((a, p) => a + (p.sumadas || 0) + (p.repetidas || 0), 0);
+  // v395: filas idénticas (remisión grabada dos veces): no se sumaron.
+  const _repet = pares.filter(p => p.repetidas).map(p => String(p.it.descripcion || '').replace(/\s+/g, ' ').trim().substring(0, 48)
+    + ': ' + p.repetidas + ' renglón(es) idéntico(s) repetido(s)');
   if (!pares.length) {
     if (av) av.innerHTML = '<div class="op-ligar-err">Ninguna línea de la remisión ' + opEsc(num)
       + ' coincide con los ítems de esta OP. Revisa que sea la remisión correcta.</div>';
     return;
   }
-  if (av) av.innerHTML = sueltas
+  // v395: renglones del mismo material que, sumados, pasan de lo que pide la OP.
+  const _pasan = pares.filter(p => p.pasa).map(p => String(p.it.descripcion || '').replace(/\s+/g, ' ').trim().substring(0, 48)
+    + ': la remisión suma ' + p.f.cantidad + ' en ' + ((p.sumadas || 0) + 1) + ' renglones y la OP pide ' + (+p.it.cantidad || 0));
+  if (av) av.innerHTML = (sueltas
     ? '<div class="op-ligar-warn"><b>' + sueltas + ' línea(s)</b> de la remisión no coinciden con ningún ítem de la OP. '
       + 'Se liga igual: la remisión queda amarrada y esas líneas simplemente no marcan ningún ítem.</div>'
-    : '';
+    : '')
+    + (_repet.length
+    ? '<div class="op-ligar-warn"><b>Renglones idénticos repetidos, NO se sumaron:</b><br>' + _repet.map(t => '· ' + opEsc(t)).join('<br>')
+      + '<br>Parece que la remisión quedó grabada dos veces. Se liga contando cada uno una sola vez.</div>'
+    : '')
+    + (_pasan.length
+    ? '<div class="op-ligar-warn"><b>Renglones repetidos que suman más de lo pedido:</b><br>' + _pasan.map(t => '· ' + opEsc(t)).join('<br>')
+      + '<br>Se liga con la SUMA. Revisa que esté bien antes de confirmar.</div>'
+    : '');
 
   // 15-sep-2026 · la 26301 de HIDROCASANARE (OP-2026-0058).
   // El STUD BOLT 5/8" x 4" iba de BODEGA pero sin decir de cuál producto salía
@@ -33702,6 +33748,10 @@ async function opLigarConfirmar() {
   if (!confirm('Ligar la remisión ' + num + ' a ' + op_current.numero + '.\n\n'
     + pares.length + ' ítem(s) quedan DESPACHADOS.\n'
     + (sueltas ? sueltas + ' línea(s) de la remisión no emparejaron.\n' : '')
+    + (_repet.length ? '\n⚠️ RENGLONES IDÉNTICOS REPETIDOS, NO SE SUMARON (¿remisión grabada dos veces?):\n'
+        + _repet.map(t => '· ' + t).join('\n') + '\n' : '')
+    + (_pasan.length ? '\n⚠️ RENGLONES DEL MISMO MATERIAL QUE SUMAN MÁS DE LO PEDIDO:\n'
+        + _pasan.map(t => '· ' + t).join('\n') + '\nSe despacha la SUMA.\n' : '')
     + (difCantidad.length ? '\n⚠️ Cantidad distinta entre la OP y la remisión:\n'
         + difCantidad.map(t => '· ' + t).join('\n') + '\nSe descuenta lo de la REMISIÓN.\n' : '')
     + (aIngresar.length ? '\nENTRAN Y SALEN el mismo día ' + aIngresar.length
