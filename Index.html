@@ -13281,11 +13281,12 @@ function _cnuVendNombre(v) { const t = String(v || '').trim(); return _CNU_VEND_
 // ¿cómo los agrego?». La casilla Vendedor de la factura y del cliente es una lista: nombres fijos + los que ya
 // existen en Cartera + «➕ Otro vendedor…» (se escribe una vez y queda en la lista al guardarlo). Al guardar, el
 // nombre siempre se escribe en su forma única (SHEILA → SHEILA BARON; compartido → «SHEILA BARON / MARIO»).
-const _CNU_VEND_BASE = ['SHEILA BARON', 'MARIO', 'SHEILA BARON / MARIO', 'SANDRA', 'EXTERNO', 'ENERGY'];
+const _CNU_VEND_BASE = ['SHEILA BARON', 'MARIO', 'SHEILA BARON / MARIO', 'GONZALO / SHEILA BARON', 'SANDRA', 'EXTERNO', 'ENERGY'];
 function _cnuVendCanon(v) {
   if (v === '__otro__') return '';
   const ns = []; _cnuVendedores(v).forEach(n => { n = _cnuVendNombre(n.replace(/\s+/g, ' ')); if (ns.indexOf(n) < 0) ns.push(n); });
   if (ns.length === 2 && ns.indexOf('SHEILA BARON') >= 0 && ns.indexOf('MARIO') >= 0) return 'SHEILA BARON / MARIO';
+  if (ns.length === 2 && ns.indexOf('SHEILA BARON') >= 0 && ns.indexOf('GONZALO') >= 0) return 'GONZALO / SHEILA BARON';   // v393
   return ns.join(' / ');
 }
 function _cnuVendOpciones(extra) {
@@ -13307,9 +13308,28 @@ function _cnuVendSet(id, val) {
   el.value = v; el.dataset.prev = v;
 }
 function cnuVendOtro(el) {
-  if (el.value !== '__otro__') { el.dataset.prev = el.value; return; }
+  const _antes = el.dataset.prev || '';   // v393
+  if (el.value !== '__otro__') { el.dataset.prev = el.value; _cnuVendCambio(el, _antes); return; }
   const n = _cnuVendCanon(prompt('Nombre del nuevo vendedor (nombre y apellido):') || '');
   _cnuVendSet(el.id, n || el.dataset.prev || '');
+  _cnuVendCambio(el, _antes);
+}
+// ── v393 (17-dic-2026): VENDEDOR COMPARTIDO CON REPARTO FIJO ──────────────────
+// Pedido de la usuaria: «crear la opción de vendedor que sea Gonzalo/Sheila para esas ventas; Gonzalo es 5 %
+// y Sheila 2 %». Decisiones: sobre el valor ANTES de IVA; aplica a TODA factura guardada con ese vendedor (de
+// cualquier cliente, sin mirar el % del cliente); solo en Cartera. No se reparte por mitades: cada uno cobra su
+// porcentaje. Se calcula al mostrar (como la meta de Mario): no se reescribe ninguna factura. El % MANUAL de la
+// factura sigue mandando y, como siempre, ese se reparte en partes iguales.
+const CNU_COM_FIJO = { 'GONZALO / SHEILA BARON': { 'GONZALO': 5, 'SHEILA BARON': 2 } };
+function _cnuComFijo(v) {
+  const r = CNU_COM_FIJO[_cnuVendCanon(v)];
+  if (!r) return null;
+  let t = 0; Object.keys(r).forEach(k => { t += r[k]; });
+  return { partes: r, total: t };
+}
+function _cnuVendCambio(el, antes) {
+  if (!el || el.id !== 'cnuf-vendedor' || typeof cnuFactComision !== 'function') return;
+  if (_cnuComFijo(el.value) || _cnuComFijo(antes)) cnuFactComision();
 }
 // ── v377 (4-dic-2026): COMISIÓN POR META DEL MES + PORCENTAJE MANUAL ──────────
 // Pedido de la usuaria: «si Mario supera al mes ventas facturadas de 50.000.000 antes de IVA su
@@ -13356,6 +13376,7 @@ function _cnuComPartes(f) {
   if (!ns.length) ns.push(_cnuVendNombre(v));
   const n = ns.length, r2 = x => Math.round(x * 100) / 100;
   const base = parseFloat(f.monto_antes_iva) || 0, man = _cnuComManualDe(f);
+  const fijo = _cnuComFijo(v);   // v393
   const parte = r2(c / n);
   return ns.map((nom, i) => {
     // De siempre: la comisión guardada, en partes iguales (el último recoge el redondeo).
@@ -13364,6 +13385,11 @@ function _cnuComPartes(f) {
     if (man != null) {
       mia = r2(base * man / 100 / n);
       extra._comPct = r2(man / n); extra._comOrigen = 'manual';
+    } else if (fijo && fijo.partes[nom] != null) {
+      // v393: reparto fijo del vendedor compartido (cada uno su porcentaje sobre el valor antes de IVA)
+      mia = r2(base * fijo.partes[nom] / 100);
+      extra._comPct = fijo.partes[nom]; extra._comOrigen = 'fijo';
+      extra._comNota = 'Reparto fijo de «' + _cnuVendCanon(v) + '»: ' + Object.keys(fijo.partes).map(k => k + ' ' + String(fijo.partes[k]).replace('.', ',') + ' %').join(' · ') + ' sobre el valor antes de IVA';
     } else {
       const m = _cnuComPctMeta(nom, f);
       if (m) {
@@ -14121,7 +14147,7 @@ function _cnuComEtiqueta(f) {
   if (!f || !f._comOrigen) return '';
   const man = f._comOrigen === 'manual';
   return '<span title="' + _remiEsc(man ? 'Porcentaje puesto a mano' : (f._comNota || '')).replace(/"/g, '&quot;') + '" style="font-size:10px;font-weight:700;margin-right:6px;padding:1px 6px;border-radius:8px;'
-    + (man ? 'background:rgba(232,160,32,.18);color:var(--gold);' : 'background:rgba(96,165,250,.16);color:#93c5fd;') + '">' + (man ? 'manual ' : 'meta ') + String(f._comPct).replace('.', ',') + ' %</span>';
+    + (man ? 'background:rgba(232,160,32,.18);color:var(--gold);' : 'background:rgba(96,165,250,.16);color:#93c5fd;') + '">' + (man ? 'manual ' : (f._comOrigen === 'fijo' ? 'fijo ' : 'meta ')) + String(f._comPct).replace('.', ',') + ' %</span>';
 }
 // ── v378 (4-dic-2026): SUMA PARA PAGAR (varios periodos + retención) ──────────
 // Pedido de la usuaria: las comisiones se pagan cruzando meses (p. ej. segunda quincena de octubre
@@ -14259,7 +14285,7 @@ function cnuRenderComisiones() {
       '<b style="flex:1;">🧑‍💼 ' + nombre + '</b>' + (!_cnuPuedeEscribir() ? '' /* v379: la casilla «Sumar» solo andrea y alberto */ : '<label onclick="event.stopPropagation()" title="Guardar la comisión de este periodo para sumarla con la de otro (cuadro «Suma para pagar»)" style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;margin:0;"><input type="checkbox" ' + (_cnuComSumaTiene(nombre, _perAct) ? 'checked ' : '') + 'onclick="event.stopPropagation();cnuComSumar(' + i + ',this.checked)" style="width:auto;margin:0;"> Sumar</label>') + (_cnuPuedeEscribir() ? '<button class="btn-sm" onclick="event.stopPropagation();cnuCCDesdeCom(' + i + ')" title="Generar cuenta de cobro en PDF con consecutivo compartido" style="background:rgba(46,170,74,.18);border:1px solid rgba(46,170,74,.5);color:#86efac;">📄 Cta cobro</button>' : '') + '<span style="font-size:11px;color:var(--text-muted);">' + v.filas.length + ' factura' + (v.filas.length !== 1 ? 's' : '') + '</span><b style="color:#86efac;">' + _cnuFmt(v.total) + '</b></div>' +
       '<div id="cnu-com-' + i + '" style="display:none;overflow-x:auto;padding:0 6px 8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px;">' +
       '<thead><tr><th style="' + th + '">EMPRESA</th><th style="' + th + '">FACTURA</th><th style="' + th + '">MES</th><th style="' + th + '">QUINCENA</th><th style="' + th + '">RETEICA</th><th style="' + th + 'text-align:right;">COMISIÓN</th></tr></thead><tbody>' +
-      v.filas.map(f => '<tr><td style="' + td + '">' + f.cliente_nombre + '</td><td style="' + td + '">#' + (f.numero || '—') + (f._compartida ? ' <span title="Comisión compartida en partes iguales" style="font-size:10px;color:var(--gold);white-space:nowrap;">compartida ' + _remiEsc(f._compartida) + '</span>' : '') + '</td><td style="' + td + 'font-size:11px;">' + (f.mes_pago || '—') + '</td><td style="' + td + 'font-size:11px;">' + (_cnuQuin(f) === 'antes' ? 'Primeros 15' : 'Después del 15') + '</td><td style="' + td + 'font-size:11px;">' + (f.reteica || 'NO') + '</td><td style="' + td + 'text-align:right;font-weight:600;white-space:nowrap;">' + _cnuComEtiqueta(f) + _cnuFmt(f.comision) + (_cnuPuedeEscribir() ? ' <button onclick="cnuComPctManual(' + f.id + ')" title="Cambiar a mano el % de comisión de esta factura (vacío = automático)" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 2px;">✏️</button>' : '') + '</td></tr>').join('') +
+      v.filas.map(f => '<tr><td style="' + td + '">' + f.cliente_nombre + '</td><td style="' + td + '">#' + (f.numero || '—') + (f._compartida ? ' <span title="' + (f._comOrigen === 'fijo' ? 'Comisión compartida con reparto fijo' : 'Comisión compartida en partes iguales') + '" style="font-size:10px;color:var(--gold);white-space:nowrap;">compartida ' + _remiEsc(f._compartida) + '</span>' : '') + '</td><td style="' + td + 'font-size:11px;">' + (f.mes_pago || '—') + '</td><td style="' + td + 'font-size:11px;">' + (_cnuQuin(f) === 'antes' ? 'Primeros 15' : 'Después del 15') + '</td><td style="' + td + 'font-size:11px;">' + (f.reteica || 'NO') + '</td><td style="' + td + 'text-align:right;font-weight:600;white-space:nowrap;">' + _cnuComEtiqueta(f) + _cnuFmt(f.comision) + (_cnuPuedeEscribir() ? ' <button onclick="cnuComPctManual(' + f.id + ')" title="Cambiar a mano el % de comisión de esta factura (vacío = automático)" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 2px;">✏️</button>' : '') + '</td></tr>').join('') +
       '</tbody></table></div></div>';
   }).join('') +
   '<div style="text-align:right;font-weight:800;padding:10px 14px;background:rgba(15,43,91,.35);border-radius:10px;">TOTAL GENERAL: <span style="color:#86efac;">' + _cnuFmt(totalG) + '</span></div>';
@@ -14283,7 +14309,7 @@ function cnuExportComisiones() {
   const quin = (document.getElementById('cnu-com-quin') || {}).value || '';
   const rows = _cnuFacturas.filter(f => _cnuEsComision(f) && (!mes || f.mes_pago === mes) && (!quin || _cnuQuin(f) === quin))
     .flatMap(f0 => _cnuComPartes(f0).map(p => p.f))   // v361: las compartidas salen una fila por vendedor, con su mitad
-    .map(f => ({ 'VENDEDOR': f._vend || ((f.vendedor || '').trim() || 'SIN VENDEDOR'), 'EMPRESA': f.cliente_nombre, 'FACTURA': f.numero, 'MES': f.mes_pago || '', 'QUINCENA': _cnuQuin(f) === 'antes' ? 'Primeros 15' : 'Después del 15', 'RETEICA': f.reteica || 'NO', 'COMISIÓN': parseFloat(f.comision), '% APLICADO': f._comOrigen ? ((f._comOrigen === 'manual' ? 'manual ' : 'meta ') + f._comPct + ' %') : '' }));
+    .map(f => ({ 'VENDEDOR': f._vend || ((f.vendedor || '').trim() || 'SIN VENDEDOR'), 'EMPRESA': f.cliente_nombre, 'FACTURA': f.numero, 'MES': f.mes_pago || '', 'QUINCENA': _cnuQuin(f) === 'antes' ? 'Primeros 15' : 'Después del 15', 'RETEICA': f.reteica || 'NO', 'COMISIÓN': parseFloat(f.comision), '% APLICADO': f._comOrigen ? ((f._comOrigen === 'manual' ? 'manual ' : (f._comOrigen === 'fijo' ? 'fijo ' : 'meta ')) + f._comPct + ' %') : '' }));
   if (!rows.length) { showToast('Sin comisiones para exportar con ese filtro.', 'error'); return; }
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Comisiones');
@@ -14486,7 +14512,8 @@ function cnuFactRete(manual) {     // recalcula retefuente y NETO
 function cnuFactComision() {
   const c = (_cnuClientes || []).find(x => String(x.id) === document.getElementById('cnuf-cliente').value);
   const antes = _cnuN('cnuf-antes');
-  const pct = c ? parseFloat(c.pct_comision || 0) : 0;
+  const _fj = (typeof _cnuComFijo === 'function') ? _cnuComFijo((document.getElementById('cnuf-vendedor') || {}).value) : null;   // v393
+  const pct = _fj ? _fj.total : (c ? parseFloat(c.pct_comision || 0) : 0);
   if (antes && pct) document.getElementById('cnuf-comision').value = (antes * pct / 100).toFixed(2);
 }
 async function cnuFactGuardar() {
