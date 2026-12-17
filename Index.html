@@ -34273,7 +34273,24 @@ function _bscClave(d) { return _bscDesc(d).toUpperCase().replace(/[^A-Z0-9]+/g, 
 // «8717 / 8918» traen varias coladas en un mismo campo.
 function _bscExacta(campo, q) {
   const b = _bscColNucleo(q); if (!b) return false;
-  return _bscColTokens(campo).some(t => _bscColNucleo(t) === b);
+  return _bscColTokens(campo).some(t => _bscColNucleo(t) === b) || _bscColExpandir(campo).indexOf(b) >= 0;
+}
+// v390 (16-dic-2026) — LISTAS ABREVIADAS. En remisiones y kardex varias coladas seguidas se escriben
+// «2650800906-14-20-25-2651220077-54»: quiere decir 2650800906, 2650800914, 2650800920, 2650800925,
+// 2651220077, 2651220054. Buscando «2650800925» no salía nada porque ese número no está escrito en
+// ningún registro. Regla prudente: solo se completa cuando la base es un número de 9 o más cifras y
+// lo que sigue son 2 a 4 cifras; así no se tocan coladas con guion propio («YDF2508795-30-9»,
+// «2505737-10-4», «0019050-4096»). Devuelve SOLO las coladas completadas (las escritas enteras ya
+// las ve _bscColTokens). No cambia ningún dato: es solo para buscar.
+function _bscColExpandir(campo) {
+  const out = []; let base = '';
+  String(campo || '').toUpperCase().split(/[\s\/,;\-]+/).forEach(t => {
+    if (!t) return;
+    if (/^\d{9,}$/.test(t)) { base = t; return; }
+    if (base && /^\d{2,4}$/.test(t)) { const c = base.slice(0, base.length - t.length) + t; if (out.indexOf(c) < 0) out.push(c); return; }
+    base = '';
+  });
+  return out;
 }
 // ── v387 · Mismo material aunque esté escrito distinto ──────────────────────
 // Lee de la descripción lo que identifica al material: tipo, medida, clase,
@@ -34436,10 +34453,24 @@ async function bscBuscar() {
       _bscLeer('productos', 'id,codigo,descripcion,marca,colada,proveedor,stock_actual,activo', qs, 'id'),
       _bscLeer('kardex', 'id,fecha,tipo,cantidad,codigo_producto,descripcion_producto,colada,remision,op_numero,proveedor,origen,factura,notas', qs, 'fecha,id'),
       _bscLeer('remisiones', 'id,remision,fecha,cliente,item,descripcion,cantidad,marca,colada,op_numero,cotizacion_id,oc', qs, 'fecha,id'),
-      _bscLeer('op_items', 'id,op_id,item,descripcion,cantidad,despachada,colada,proveedor,remision,estado', qs, 'op_id,id'),
+      _bscLeer('op_items', 'id,op_id,item,descripcion,cantidad,despachada,colada,proveedor,remision,estado,producto_codigo', qs, 'op_id,id'),
       _bscLeer('op_certificados', 'id,op_id,op_item_id,colada,nombre,tipo,archivo,subido_at', qs, 'op_id,id')
     ]);
-    const d = { q: q, prod: r[0], kdx: r[1], rem: r[2], opi: r[3], cert: r[4], ops: {}, firm: {}, firmOk: false };
+    // v390 — listas abreviadas: se traen los registros que las usan y se dejan los que, completados, traen lo buscado.
+    if (/^\d{3,}$/.test(_nuc)) {
+      try {
+        const pat = encodeURIComponent('[0-9]{9,}[ /,;-]+[0-9]{2,4}')   // mismos separadores que _bscColExpandir;
+        const tb = [['productos', 'id,codigo,descripcion,marca,colada,proveedor,stock_actual,activo', 'id'],
+          ['kardex', 'id,fecha,tipo,cantidad,codigo_producto,descripcion_producto,colada,remision,op_numero,proveedor,origen,factura,notas', 'fecha,id'],
+          ['remisiones', 'id,remision,fecha,cliente,item,descripcion,cantidad,marca,colada,op_numero,cotizacion_id,oc', 'fecha,id'],
+          ['op_items', 'id,op_id,item,descripcion,cantidad,despachada,colada,proveedor,remision,estado,producto_codigo', 'op_id,id'],
+          ['op_certificados', 'id,op_id,op_item_id,colada,nombre,tipo,archivo,subido_at', 'op_id,id']];
+        const ab = await Promise.all(tb.map(t => absFetchTodo(t[0] + '?select=' + t[1] + '&colada=match.' + pat + '&order=' + t[2])));
+        ab.forEach((l, i) => { const ya = {}; r[i].forEach(x => { ya[x.id] = 1; });
+          (l || []).forEach(x => { if (ya[x.id]) return; if (_bscColExpandir(x.colada).some(c => c.indexOf(_nuc) >= 0)) { x._ab = true; r[i].push(x); } }); });
+      } catch (e) { console.warn('[bsc] abreviadas:', e && e.message); }
+    }
+    const d = { q: q, prod: r[0], kdx: r[1], rem: r[2], opi: r[3], cert: r[4], comp: [], ops: {}, firm: {}, firmOk: false };
     // Las OP de esas líneas, para decir su número y cliente.
     const ids = []; d.opi.concat(d.cert).forEach(x => { if (x.op_id && ids.indexOf(+x.op_id) < 0) ids.push(+x.op_id); });
     if (ids.length) {
@@ -34457,6 +34488,20 @@ async function bscBuscar() {
       } catch (e) { console.warn('[bsc] firmadas:', e && e.message); }
     }
     [d.prod, d.kdx, d.rem, d.opi, d.cert].forEach(l => l.forEach(x => { x._ex = _bscExacta(x.colada, q); }));
+    // v390 — «dónde se compró» cuando la ENTRADA a bodega no tiene la colada anotada: se traen las compras
+    // del mismo producto (por su código). Solo para los productos que no tienen ninguna entrada con esta colada.
+    try {
+      const conEnt = {}, cods = [];
+      d.kdx.forEach(k => { if (k._ex && String(k.tipo || '').toUpperCase() === 'ENTRADA' && k.codigo_producto) conEnt[k.codigo_producto] = 1; });
+      const mete = c => { c = String(c || '').trim(); if (c && !conEnt[c] && cods.indexOf(c) < 0 && /^[A-Za-z0-9._\-]+$/.test(c)) cods.push(c); };
+      d.kdx.forEach(k => { if (k._ex) mete(k.codigo_producto); }); d.opi.forEach(i => { if (i._ex) mete(i.producto_codigo); }); d.prod.forEach(p => { if (p._ex) mete(p.codigo); });
+      if (cods.length && cods.length <= 40) {
+        const ya = {}; d.kdx.forEach(k => { ya[k.id] = 1; });
+        d.comp = ((await absFetchTodo('kardex?select=id,fecha,tipo,cantidad,codigo_producto,descripcion_producto,colada,remision,op_numero,proveedor,origen,factura,notas'
+          + '&tipo=ilike.entrada&codigo_producto=in.(' + cods.map(c => encodeURIComponent('"' + c + '"')).join(',') + ')&order=fecha,id')) || [])
+          .filter(k => !ya[k.id] && !/^CORR-/i.test(String(k.remision || '')));
+      }
+    } catch (e) { console.warn('[bsc] compras del producto:', e && e.message); }
     _bscUlt = d;
     _bscPintar(d);
   } catch (e) {
@@ -34470,7 +34515,8 @@ function _bscTabla(titulo, cols, filas) {
     + filas.join('') + '</tbody></table></div></div>';
 }
 function _bscCol(x) {
-  return opEsc(x.colada || '') + (x._ex ? '' : ' <span class="abs-count" title="La colada buscada es solo una parte de este texto">(contiene)</span>');
+  return opEsc(x.colada || '') + (x._ex ? '' : ' <span class="abs-count" title="La colada buscada es solo una parte de este texto">(contiene)</span>')
+    + (x._ab ? ' <span class="abs-count" title="Aquí las coladas están escritas en lista abreviada (el número completo y después solo las últimas cifras de las siguientes)">(lista abreviada)</span>' : '');
 }
 function _bscPintar(d) {
   const box = document.getElementById('bsc-res'); if (!box) return;
@@ -34501,7 +34547,7 @@ function _bscPintar(d) {
     return grupos[k];
   };
   ex(d.kdx).forEach(k => { const g = gr(k.descripcion_producto), c = +k.cantidad || 0, t = String(k.tipo || '').toUpperCase();
-    if (t === 'ENTRADA' && !esCorr(k)) { g.entra += c; const o = _bscOrigen(k); if (g.orig.indexOf(o) < 0) g.orig.push(o); } else if (t === 'SALIDA' && esCorr(k)) g.entra -= c; });
+    if (t === 'ENTRADA' && !esCorr(k)) { g.entra += c; const o = _bscOrigen(k) + (k.fecha ? ' · ' + _bscFecha(k.fecha) : ''); if (g.orig.indexOf(o) < 0) g.orig.push(o); } else if (t === 'SALIDA' && esCorr(k)) g.entra -= c; });
   ex(d.rem).forEach(x => { gr(x.descripcion).rem += (+x.cantidad || 0); });
   ex(d.prod).forEach(x => { const g = gr(x.descripcion); g.stock += (+x.stock_actual || 0); g.hayProd = true;
     if (!g.orig.length) { const o = _bscOrigen(x); if (o !== 'Sin dato') g.orig.push(o + ' (según inventario)'); } });
@@ -34530,7 +34576,8 @@ function _bscPintar(d) {
   let h = '<div style="display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px;border:1px solid var(--border);border-radius:10px">'
     + dato('Colada', opEsc(d.q))
     + dato('Proveedor', Object.keys(provs).map(opEsc).join(' · ') || '—')
-    + dato('Dónde se compró', (origenes.filter(o => o !== 'Sin dato').length ? origenes.filter(o => o !== 'Sin dato') : origenes).map(opEsc).join('<br>') || 'Sin dato')
+    + dato('Dónde se compró', (origenes.filter(o => o.indexOf('Sin dato') !== 0).length ? origenes.filter(o => o.indexOf('Sin dato') !== 0) : origenes).map(opEsc).join('<br>')
+        || ((d.comp || []).length ? 'La entrada no tiene la colada anotada<br><span class="abs-count">ver «Compras del mismo producto»</span>' : 'Sin dato'))
     + dato('Entró a bodega', _bscNum(entra))
     + dato('En remisiones', _bscNum(remTot))
     + dato('Queda en bodega', _bscNum(stock))
@@ -34549,12 +34596,19 @@ function _bscPintar(d) {
   const parc = total - (ex(d.prod).length + ex(d.kdx).length + ex(d.rem).length + ex(d.opi).length + ex(d.cert).length);
   if (parc) h += '<div class="abs-count" style="margin-top:8px">' + parc + ' registro(s) solo <i>contienen</i> «' + opEsc(d.q)
     + '» dentro de otra colada: salen en las tablas marcados «(contiene)» y no entran en las sumas.</div>';
+  if ([d.prod, d.kdx, d.rem, d.opi, d.cert].some(l => l.some(x => x._ab && x._ex))) h += '<div class="abs-count" style="margin-top:8px">Esta colada aparece dentro de una <b>lista abreviada</b> de varias coladas'
+    + ' (el número completo y después solo las últimas cifras de las siguientes). La cantidad de ese renglón es la de toda la lista, no solo la de esta colada.</div>';
   const ord = l => l.slice().sort((a, b) => (b._ex ? 1 : 0) - (a._ex ? 1 : 0));
   // ── 1 · Compra / entrada ──
   h += _bscTabla('1 · Compra y entrada a bodega', ['Fecha', 'Cant.', 'Material', 'Dónde se compró', 'Factura', 'Para la OP', 'Colada'],
     ord(d.kdx.filter(k => String(k.tipo || '').toUpperCase() === 'ENTRADA')).map(k => '<tr><td>' + _bscFecha(k.fecha) + '</td><td>' + _bscNum(k.cantidad)
       + (esCorr(k) ? ' <span class="abs-count">(reversa ' + opEsc(k.remision) + ')</span>' : '') + '</td><td>' + opEsc(_bscDesc(k.descripcion_producto)) + '<br><span class="abs-count">' + opEsc(k.codigo_producto || '') + '</span></td><td>'
       + opEsc(_bscOrigen(k)) + '</td><td>' + opEsc(k.factura || '—') + '</td><td>' + opEsc(k.op_numero || '—') + '</td><td>' + _bscCol(k) + '</td></tr>'));
+  // v390 — compras del mismo producto, cuando la entrada a bodega no trae la colada.
+  if ((d.comp || []).length) h += _bscTabla('1b · Compras del mismo producto (la entrada no tiene la colada anotada)', ['Fecha de compra', 'Cant.', 'Material', 'Dónde se compró', 'Factura', 'Para la OP'],
+    d.comp.slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))).map(k => '<tr><td>' + _bscFecha(k.fecha) + '</td><td>' + _bscNum(k.cantidad) + '</td><td>'
+      + opEsc(_bscDesc(k.descripcion_producto)) + '<br><span class="abs-count">' + opEsc(k.codigo_producto || '') + '</span></td><td>' + opEsc(_bscOrigen(k)) + '</td><td>' + opEsc(k.factura || '—') + '</td><td>' + opEsc(k.op_numero || '—') + '</td></tr>'))
+    .replace('</table></div></div>', '</table></div><div class="abs-count" style="margin-top:6px">Son todas las entradas a bodega de ese producto. La plataforma no puede decir cuál de ellas trajo esta colada, porque al recibir no se anotó.</div></div>');
   // ── 2 · Bodega ──
   h += _bscTabla('2 · En bodega hoy', ['Código', 'Material', 'Marca', 'Proveedor', 'Existencia', 'Colada'],
     ord(d.prod).map(p => '<tr><td>' + opEsc(p.codigo || '') + (p.activo === false ? ' <span class="abs-count">(archivado)</span>' : '') + '</td><td>' + opEsc(_bscDesc(p.descripcion))
@@ -34593,6 +34647,8 @@ function bscExcel() {
   const co = x => x._ex ? 'exacta' : 'contiene';
   d.kdx.forEach(k => f.push([String(k.tipo || '').toUpperCase() === 'ENTRADA' ? '1 Entrada a bodega' : '5 Salida de bodega', String(k.fecha || '').slice(0, 10), k.colada, co(k),
     _bscDesc(k.descripcion_producto), +k.cantidad || 0, k.proveedor || '', '', k.op_numero || '', k.remision || '', k.factura || '', k.codigo_producto || '']));
+  (d.comp || []).forEach(k => f.push(['1b Compra del mismo producto (entrada sin colada)', String(k.fecha || '').slice(0, 10), k.colada || '', 'mismo producto',
+    _bscDesc(k.descripcion_producto), +k.cantidad || 0, _bscOrigen(k), '', k.op_numero || '', '', k.factura || '', k.codigo_producto || '']));
   d.prod.forEach(p => f.push(['2 En bodega', '', p.colada, co(p), _bscDesc(p.descripcion), +p.stock_actual || 0, p.proveedor || '', '', '', '', '', p.codigo || '']));
   d.opi.forEach(i => { const o = d.ops[i.op_id] || {}; f.push(['3 Orden de pedido', '', i.colada, co(i), _bscDesc(i.descripcion), +i.cantidad || 0, i.proveedor || '', o.cliente || '',
     o.numero || '', i.remision || '', '', 'entregado ' + (+i.despachada || 0) + ' · ' + (o.estado || '')]); });
