@@ -33289,6 +33289,33 @@ async function _opEmparejarLineas(op, its, lineas) {
     }
     if (it) { usados.add(it.id); pares.push({ f: f, it: it }); }
   });
+
+  // 17-dic-2026 (v394) · la OP-2026-0270 de ARROW con la remisión 26481.
+  // La OP tenía 6 ítems UNIFICADOS (dos destinos sumados: 110 bornas) y la
+  // remisión traía los 12 renglones de la cotización (50 + 60). Cada ítem tomó
+  // un solo renglón, quedó a medias (60 de 110) y la OP no pasó a despachada
+  // aunque el camión ya había salido.
+  // Ahora el renglón que sobra se SUMA al ítem que ya emparejó si es el MISMO
+  // material (misma descripción, exacta) y la suma no pasa de lo pedido. Si se
+  // pasa no se suma: un renglón repetido por error no debe despachar de más.
+  // Un renglón sin cantidad no se suma (al ligar significa «todo el ítem»).
+  // Se trabaja sobre una COPIA del renglón: la fila de la remisión no se toca.
+  const _qL = f => { const v = parseFloat(f && f.cantidad); return isNaN(v) ? null : Math.abs(v); };
+  const _ya = new Set(pares.map(p => p.f));
+  lineas.forEach(f => {
+    if (_ya.has(f)) return;
+    const n = norm(f && f.descripcion), qf = _qL(f);
+    if (!n || qf == null) return;
+    const p = pares.find(x => {
+      if (norm(x.it.descripcion) !== n && norm((x._f0 || x.f).descripcion) !== n) return false;
+      const qp = _qL(x.f), ped = +x.it.cantidad || 0;
+      return qp != null && ped > 0 && qp + qf <= ped + 0.0001;
+    });
+    if (!p) return;
+    if (!p._f0) p._f0 = p.f;                              // el renglón original, intacto
+    p.f = Object.assign({}, p.f, { cantidad: _qL(p.f) + qf });
+    p.sumadas = (p.sumadas || 0) + 1;                     // renglones de más que entraron en este ítem
+  });
   return pares;
 }
 
@@ -33439,7 +33466,7 @@ async function opLigarConfirmar() {
   const norm = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   const pares = await _opEmparejarLineas(op_current, its, g);
 
-  const sueltas = g.length - pares.length;
+  const sueltas = g.length - pares.length - pares.reduce((a, p) => a + (p.sumadas || 0), 0);
   if (!pares.length) {
     if (av) av.innerHTML = '<div class="op-ligar-err">Ninguna línea de la remisión ' + opEsc(num)
       + ' coincide con los ítems de esta OP. Revisa que sea la remisión correcta.</div>';
