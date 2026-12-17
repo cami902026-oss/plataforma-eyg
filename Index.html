@@ -5658,7 +5658,7 @@ function userCanSeeModule(mod) {
   // Lista de precios de inventario (v364; v365 también alberto; v370 comerciales y asistentes SIN costos). No se puede destrabar por config.
   if (mod === 'precios') return ['andrea', 'alberto', 'mario', 'sheila', 'alexandra', 'sandra'].indexOf(email) >= 0;   // v370: comerciales y asistentes, sin costos
   // 🔎 Buscador / trazabilidad por colada (v386): arranca SOLO Andrea. No se puede destrabar por config.
-  if (mod === 'buscador') return email === 'andrea';
+  if (mod === 'buscador') return email === 'andrea' || email === 'alberto';   // v392: Andrea pidió abrirlo a Alberto (16-dic-2026)
   // Contratos marco: SOLO Andrea y Alberto (pedido del usuario, 9-oct-2026).
   // 22-oct-2026: Alexandra también lo ve (pedido del usuario); registrar consumos sigue siendo de Andrea y Alberto (cmkPuedeEscribir).
   if (mod === 'contratos') return email === 'andrea' || email === 'alberto' || email === 'alexandra';
@@ -14705,6 +14705,7 @@ async function cnuPagoGuardar() {
   const btn = document.getElementById('cnup-guardar-btn'); btn.disabled = true;
   try {
     await sbCartera('PATCH', 'cartera_facturas?id=eq.' + f.id, patch);
+    await _cnuAbonoRegistrar({ f: f, valor: v, fecha: fecha });   // v392: cada pago o abono queda con su fecha (aparte, no cambia la factura)
     closeModal('modal-cnu-pago');
     showToast(pagada
       ? '✅ Factura #' + (f.numero || '') + ' PAGADA' + (parseFloat(f.comision || 0) > 0 ? ' — comisión de ' + (f.vendedor || '') + ' lista para su quincena' : '')
@@ -14934,7 +14935,9 @@ async function cnuLoteAplicar() {
   const mesPago = (_CNU_MES_NOM[parseInt(fecha.slice(5, 7)) - 1] || '') + ' ' + fecha.slice(0, 4);
   const quincena = parseInt(fecha.slice(8, 10)) <= 15 ? 'Antes del 15' : 'Después del 15';
   let pagadas = 0, abonada = null;
+  const _abLote = [];   // v392: lo que sí quedó pagado se anota al final, de una vez, aunque el lote falle a la mitad
   try {
+    try {
     for (const x of checked) {
       const f = x.f;
       const neto = _cnuLoteNeto(f);
@@ -14946,6 +14949,7 @@ async function cnuLoteAplicar() {
           valor_recibido: Math.round((parseFloat(f.valor_recibido || 0) + abono) * 100) / 100,
           saldo: nuevoSaldo, fecha_pago: fecha, actualizado_en: new Date().toISOString()
         });
+        _abLote.push({ f: f, valor: abono, fecha: fecha });   // v392
         abonada = { numero: f.numero || f.id, saldo: nuevoSaldo };
       } else {
         await sbCartera('PATCH', 'cartera_facturas?id=eq.' + f.id, {
@@ -14953,9 +14957,11 @@ async function cnuLoteAplicar() {
           saldo: 0, estado: 'PAGADA', estado_financiero: 'PAGADA',
           fecha_pago: fecha, mes_pago: mesPago, quincena, actualizado_en: new Date().toISOString()
         });
+        _abLote.push({ f: f, valor: neto, fecha: fecha });   // v392
         pagadas++;
       }
     }
+    } finally { if (_abLote.length) await _cnuAbonoRegistrar(_abLote); }
     closeModal('modal-cnu-lote');
     showToast('💳 Lote aplicado: ' + pagadas + ' factura' + (pagadas !== 1 ? 's' : '') + ' PAGADA' + (pagadas !== 1 ? 'S' : '') + (abonada ? ' + abono a #' + abonada.numero + ' (queda ' + _cnuFmt(abonada.saldo) + ')' : '') + (rete ? ' · ReteIVA aplicado' : ''), 'success');
     _cnuLote = null;
@@ -15001,7 +15007,177 @@ async function cnuHistorial(clienteId, nombre) {
         '<td style="' + td + 'text-align:right;font-weight:600;color:' + (!anu && parseFloat(f.saldo || 0) > 0 ? '#fbbf24' : 'inherit') + ';">' + _cnuFmt(f.saldo) + '</td>' +
         (admin ? '<td style="' + td + 'text-align:right;"><button class="btn-sm" onclick="cnuFactEditar(' + f.id + ')" title="Editar, anular o borrar esta factura" style="background:rgba(232,160,32,.15);border:1px solid rgba(232,160,32,.4);color:#fbbf24;text-decoration:none;opacity:1;">✏️</button></td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
+    try { await _cnuCliPanel(clienteId, nombre, fs); } catch (e2) { console.warn('[cnu-cli]', e2 && e2.message); }   // v392: cuánto debe a una fecha, cupo y WhatsApp (solo andrea y alberto)
   } catch(e) { cont.innerHTML = '<div style="color:#fca5a5;font-size:12px;">Error: ' + e.message + '</div>'; }
+}
+// ── v392 (16-dic-2026) · CARTERA DEL CLIENTE ────────────────────────────────
+// Pedido de Andrea (Buscador/RAG, paso «Cartera del cliente»): cuánto debe un cliente hoy o a una fecha,
+// cupo de crédito con aviso (80 % amarillo, 100 % rojo), comportamiento de pago y mensaje de cobro por
+// WhatsApp. Solo andrea y alberto (_cnuEsAdminCartera). Va dentro del 📚 Historial del cliente, encima de la tabla.
+// «Sin afectar Cartera»: NO se cambia ninguna factura, cliente ni nota. Lo nuevo se guarda aparte, en
+// cartera_config (donde ya viven el consecutivo de cuentas de cobro y el % manual de comisión):
+//   · «cupo_credito» = { idCliente: valor }           → lo escribe Andrea o Alberto.
+//   · «abonos»       = { idFactura: [{f,v,u,at}] }     → cada pago o abono con SU fecha (decisión de Andrea:
+//     «poder colocar varios abonos o un solo pago»). Antes solo quedaba el total recibido y la fecha del
+//     ÚLTIMO pago, y con dos abonos el saldo a una fecha intermedia salía mal.
+let _cnuCli = null, _cnuAbonos = null, _cnuCupos = null;
+async function _cnuCfgLeer(clave) {
+  const r = await sbCartera('GET', 'cartera_config?clave=eq.' + clave + '&select=valor');
+  if (!Array.isArray(r)) throw new Error('respuesta inesperada al leer ' + clave);
+  if (!r.length) return {};                          // la clave todavía no existe: se crea al primer guardado
+  const v = r[0].valor;
+  // Si la fila existe pero no trae un objeto, NO se devuelve vacío: quien guarde pisaría todo el historial.
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('el registro «' + clave + '» no se pudo leer bien; no se guardó nada');
+  return v;
+}
+async function _cnuCfgGuardar(clave, val) {
+  const r = await sbCartera('GET', 'cartera_config?clave=eq.' + clave + '&select=clave');
+  if (r && r.length) await sbCartera('PATCH', 'cartera_config?clave=eq.' + clave, { valor: val, actualizado_en: new Date().toISOString() });
+  else await sbCartera('POST', 'cartera_config', [{ clave: clave, valor: val }]);
+}
+// Se llama DESPUÉS de guardar el pago en la factura. Recibe uno o varios { f, valor, fecha }, donde `f` es la
+// factura como estaba ANTES del pago. Una sola lectura y una sola escritura para todos (el lote no repite).
+// Nunca lanza error y nunca espera más de 8 s: si el historial no se puede anotar, el pago ya quedó y solo se avisa.
+async function _cnuAbonoRegistrar(lista) {
+  lista = (Array.isArray(lista) ? lista : [lista]).filter(x => x && x.f && (+x.valor || 0) > 0);
+  if (!lista.length) return;
+  const trabajo = async () => {
+    const todo = await _cnuCfgLeer('abonos');
+    lista.forEach(x => {
+      const f = x.f, k = String(f.id), previo = parseFloat(f.valor_recibido || 0) || 0;
+      let l = Array.isArray(todo[k]) ? todo[k].slice() : [];
+      let ya = l.reduce((s, a) => s + (+a.v || 0), 0);
+      if (ya > previo + 0.5) { l = []; ya = 0; }      // la factura se reabrió a mano: lo anotado ya no vale, se empieza de nuevo
+      // Lo recibido antes de que existiera este historial entra como un renglón con la fecha del último pago conocido.
+      if (previo - ya > 0.5) l.push({ f: String(f.fecha_pago || f.fecha_facturacion || x.fecha).slice(0, 10), v: Math.round((previo - ya) * 100) / 100, u: 'anterior' });
+      l.push({ f: String(x.fecha).slice(0, 10), v: Math.round((+x.valor || 0) * 100) / 100, u: (currentUser && currentUser.email) || '', at: new Date().toISOString() });
+      todo[k] = l;
+    });
+    await _cnuCfgGuardar('abonos', todo);
+    _cnuAbonos = todo;
+  };
+  try {
+    await Promise.race([trabajo(), new Promise((_, rej) => setTimeout(() => rej(new Error('tardó demasiado')), 8000))]);
+  } catch (e) {
+    console.warn('[cnu-abonos]', e && e.message);
+    showToast('El pago quedó guardado, pero no se pudo anotar en el historial de abonos (' + _remiEsc(e && e.message || e) + ').', 'error', { durationMs: 9000 });
+  }
+}
+// Abonos de una factura con su fecha. Si el historial no cuadra con lo recibido (la factura se editó a
+// mano), no se usa: queda solo «todo lo recibido en la fecha del último pago», como antes.
+function _cnuAbonosDe(f, abonos) {
+  const rec = parseFloat(f.valor_recibido || 0) || 0; if (rec <= 0) return [];
+  let l = (abonos && Array.isArray(abonos[String(f.id)])) ? abonos[String(f.id)] : [];
+  let sl = l.reduce((s, a) => s + (+a.v || 0), 0);
+  if (sl > rec + 0.5) { l = []; sl = 0; }
+  const out = l.map(a => ({ f: String(a.f || '').slice(0, 10), v: +a.v || 0, u: a.u || '' }));
+  if (rec - sl > 0.5 && f.fecha_pago) out.push({ f: String(f.fecha_pago).slice(0, 10), v: Math.round((rec - sl) * 100) / 100, u: '', sinDetalle: true });
+  return out.sort((a, b) => a.f.localeCompare(b.f));
+}
+function _cnuSaldoA(f, corte, abonos) {
+  if (f.estado === 'ANULADA') return 0;
+  if (!f.fecha_facturacion || String(f.fecha_facturacion).slice(0, 10) > corte) return 0;   // todavía no existía
+  const rec = parseFloat(f.valor_recibido || 0) || 0, ini = (parseFloat(f.saldo || 0) || 0) + rec;
+  const pag = Math.min(rec, _cnuAbonosDe(f, abonos).filter(a => a.f <= corte).reduce((s, a) => s + a.v, 0));
+  return Math.max(0, Math.round((ini - pag) * 100) / 100);
+}
+async function _cnuCliPanel(clienteId, nombre, fs) {
+  if (!_cnuEsAdminCartera()) return;
+  const cont = document.getElementById('cnuh-body'); if (!cont) return;
+  const ficha = { id: clienteId || null, nombre: nombre, fs: fs }; _cnuCli = ficha;
+  let abonos = {}, cupos = {}, okCfg = true;
+  try { abonos = await _cnuCfgLeer('abonos'); cupos = await _cnuCfgLeer('cupo_credito'); } catch (e) { okCfg = false; console.warn('[cnu-cli] config:', e && e.message); }
+  if (_cnuCli !== ficha || !document.getElementById('cnuh-body')) return;   // abrieron otro cliente mientras leía
+  _cnuAbonos = abonos; _cnuCupos = cupos;
+  const vivas = fs.filter(f => f.estado !== 'ANULADA');
+  const pagadas = vivas.filter(f => f.estado === 'PAGADA' && f.fecha_pago && f.fecha_facturacion);
+  const dia = s => { const d = new Date(String(s).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : d; };
+  const dias = pagadas.map(f => { const a = dia(f.fecha_facturacion), b = dia(f.fecha_pago); return (a && b) ? Math.round((b - a) / 86400000) : null; }).filter(x => x !== null);
+  const conVenc = pagadas.filter(f => f.fecha_vencimiento), tarde = conVenc.filter(f => String(f.fecha_pago).slice(0, 10) > String(f.fecha_vencimiento).slice(0, 10)).length;
+  const prom = dias.length ? Math.round(dias.reduce((s, x) => s + x, 0) / dias.length) : null;
+  const cupo = clienteId ? (+cupos[String(clienteId)] || 0) : 0;
+  const caja = 'border:1px solid var(--border);border-radius:10px;padding:10px 12px;';
+  const div = document.createElement('div'); div.id = 'cnucli-panel'; div.style.cssText = 'margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;';
+  div.innerHTML =
+    '<div style="' + caja + '"><div class="abs-count" style="margin:0 0 6px">💰 Cuánto debe a una fecha</div>'
+    + '<input type="date" id="cnucli-fecha" value="' + _cnuHoy() + '" max="' + _cnuHoy() + '" onchange="cnuCliCalc()" style="width:auto;padding:6px 8px;font-size:12px;">'
+    + '<div id="cnucli-debe" style="margin-top:8px"></div></div>'
+    + '<div style="' + caja + '"><div class="abs-count" style="margin:0 0 6px">🏦 Cupo de crédito aprobado (con IVA)</div>'
+    + (clienteId ? '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cnucli-cupo" min="0" step="100000" value="' + (cupo || '') + '" placeholder="sin cupo registrado" style="width:170px;padding:6px 8px;font-size:12px;">'
+        + '<button class="btn btn-secondary" onclick="cnuCliCupoGuardar()" style="width:auto;font-size:12px;padding:6px 12px;">Guardar cupo</button></div><div id="cnucli-cupo-uso" style="margin-top:8px"></div>'
+      : '<div class="abs-count">Este cliente no está creado en 👥 Clientes; créalo para poder registrarle cupo.</div>') + '</div>'
+    + '<div style="' + caja + '"><div class="abs-count" style="margin:0 0 6px">📈 Cómo paga</div><div style="font-size:13px;line-height:1.6">'
+    + (pagadas.length ? '<b>' + pagadas.length + '</b> factura' + (pagadas.length !== 1 ? 's' : '') + ' pagada' + (pagadas.length !== 1 ? 's' : '') + (prom !== null ? ' · tarda en promedio <b>' + prom + ' días</b>' : '')
+        + (conVenc.length ? '<br><b>' + tarde + '</b> de ' + conVenc.length + ' pagadas después del vencimiento (' + Math.round(tarde * 100 / conVenc.length) + ' %)' : '')
+      : 'Todavía no tiene facturas pagadas.') + '</div>'
+    + '<button class="btn btn-secondary" onclick="cnuCliWhats()" style="width:auto;font-size:12px;padding:6px 12px;margin-top:8px;">💬 Mensaje de cobro por WhatsApp</button></div>'
+    + (okCfg ? '' : '<div class="abs-count" style="grid-column:1/-1;color:#fca5a5">No se pudo leer el cupo ni el historial de abonos; los valores a una fecha pasada pueden ser aproximados.</div>');
+  const viejo = document.getElementById('cnucli-panel'); if (viejo) viejo.remove();
+  cont.insertBefore(div, cont.firstChild);
+  cnuCliCalc();
+}
+function cnuCliCalc() {
+  const c = _cnuCli, out = document.getElementById('cnucli-debe'); if (!c || !out) return;
+  const hoy = _cnuHoy(); let corte = (document.getElementById('cnucli-fecha') || {}).value || hoy; if (corte > hoy) corte = hoy;
+  const ab = _cnuAbonos || {};
+  const filas = c.fs.map(f => ({ f: f, s: _cnuSaldoA(f, corte, ab) })).filter(x => x.s > 0.5).sort((a, b) => String(a.f.fecha_vencimiento || '9999').localeCompare(String(b.f.fecha_vencimiento || '9999')));
+  const debe = filas.reduce((s, x) => s + x.s, 0);
+  const venc = filas.filter(x => x.f.fecha_vencimiento && String(x.f.fecha_vencimiento).slice(0, 10) < corte), vencido = venc.reduce((s, x) => s + x.s, 0);
+  const fecha = corte.split('-').reverse().join('/');
+  // «Aproximado»: facturas con más de lo recibido que lo anotado con fecha y cuyo último pago es posterior al corte no se pueden partir.
+  const aprox = corte < hoy && c.fs.some(f => f.estado !== 'ANULADA' && String(f.fecha_facturacion || '').slice(0, 10) <= corte && _cnuAbonosDe(f, ab).some(a => a.sinDetalle && a.f > corte));
+  out.innerHTML = '<div style="font-size:19px;font-weight:800;color:var(--gold);white-space:nowrap">' + _cnuFmt(debe) + '</div>'
+    + '<div class="abs-count" style="margin:2px 0 0">' + (corte === hoy ? 'debe hoy' : 'debía el ' + fecha) + ' · ' + filas.length + ' factura' + (filas.length !== 1 ? 's' : '')
+    + (vencido > 0.5 ? ' · <b style="color:#fca5a5">' + _cnuFmt(vencido) + ' ya vencido</b> (' + venc.length + ')' : '') + '</div>'
+    + (filas.length ? '<details style="margin-top:6px"><summary class="abs-count" style="cursor:pointer;margin:0">Ver el detalle</summary><div style="font-size:12px;line-height:1.7;margin-top:4px">'
+        + filas.map(x => { const abs = _cnuAbonosDe(x.f, ab).filter(a => a.f <= corte);
+            return '#' + _remiEsc(x.f.numero || '—') + ' · vence ' + _remiEsc(String(x.f.fecha_vencimiento || '—').split('-').reverse().join('/')) + ' · <b>' + _cnuFmt(x.s) + '</b>'
+              + (abs.length ? ' <span class="abs-count" style="margin:0">(abonos: ' + abs.map(a => _cnuFmt(a.v) + ' el ' + _remiEsc(a.f.split('-').reverse().join('/'))).join(' · ') + ')</span>' : ''); }).join('<br>') + '</div></details>' : '')
+    + (aprox ? '<div class="abs-count" style="margin-top:6px">Valor aproximado: los pagos anteriores al 16/12/2026 solo tienen la fecha del último pago de cada factura.</div>' : '');
+  // Cupo: se compara con lo que debe HOY (saldo vivo), no con la fecha elegida.
+  const uso = document.getElementById('cnucli-cupo-uso');
+  if (uso) {
+    const cupo = +((document.getElementById('cnucli-cupo') || {}).value) || 0;
+    const debeHoy = c.fs.reduce((s, f) => s + _cnuSaldoA(f, hoy, ab), 0);
+    if (!cupo) uso.innerHTML = '<div class="abs-count" style="margin:0">Sin cupo registrado. Escríbelo y pulsa «Guardar cupo».</div>';
+    else { const p = Math.round(debeHoy * 100 / cupo), col = p >= 100 ? '#fc8181' : p >= 80 ? '#ecc94b' : '#48bb78';
+      uso.innerHTML = '<div style="height:8px;border-radius:5px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:8px;width:' + Math.min(100, p) + '%;background:' + col + '"></div></div>'
+        + '<div style="font-size:12.5px;margin-top:5px"><b style="color:' + col + '">' + (p >= 100 ? '🔴 Cupo superado' : p >= 80 ? '🟡 Cerca del límite' : '🟢 Dentro del cupo') + ' · usa ' + p + ' %</b><br>Debe hoy ' + _cnuFmt(debeHoy) + ' de ' + _cnuFmt(cupo)
+        + ' · ' + (debeHoy > cupo ? 'se pasó por <b>' + _cnuFmt(debeHoy - cupo) + '</b>' : 'disponible <b>' + _cnuFmt(cupo - debeHoy) + '</b>') + '</div>'; }
+  }
+}
+async function cnuCliCupoGuardar() {
+  const c = _cnuCli; if (!c || !c.id) return;
+  if (!_cnuEsAdminCartera()) { showToast('El cupo lo registran Andrea o Alberto.', 'error'); return; }
+  const v = Math.round(+((document.getElementById('cnucli-cupo') || {}).value) || 0);
+  if (v < 0) { showToast('El cupo no puede ser negativo.', 'error'); return; }
+  try {
+    const todo = await _cnuCfgLeer('cupo_credito');
+    if (v > 0) todo[String(c.id)] = v; else delete todo[String(c.id)];
+    await _cnuCfgGuardar('cupo_credito', todo);
+    const chk = await _cnuCfgLeer('cupo_credito');
+    if ((+chk[String(c.id)] || 0) !== v) throw new Error('la base no guardó el valor');
+    _cnuCupos = chk;
+    showToast(v > 0 ? '🏦 Cupo de ' + _remiEsc(c.nombre) + ' guardado: ' + _cnuFmt(v) : 'Cupo de ' + _remiEsc(c.nombre) + ' borrado', 'success');
+    cnuCliCalc();
+  } catch (e) { showToast('No se pudo guardar el cupo: ' + _remiEsc(e && e.message || e), 'error', { durationMs: 9000 }); }
+}
+// Arma el mensaje y abre WhatsApp con el texto escrito. NO envía nada: Andrea revisa y pulsa enviar.
+async function cnuCliWhats() {
+  const c = _cnuCli; if (!c) return;
+  const hoy = _cnuHoy(), ab = _cnuAbonos || {};
+  const pend = c.fs.map(f => ({ f: f, s: _cnuSaldoA(f, hoy, ab) })).filter(x => x.s > 0.5).sort((a, b) => String(a.f.fecha_vencimiento || '9999').localeCompare(String(b.f.fecha_vencimiento || '9999')));
+  if (!pend.length) { showToast('Este cliente no tiene saldo pendiente.', 'info'); return; }
+  const fch = s => String(s || '').slice(0, 10).split('-').reverse().join('/');
+  const total = pend.reduce((s, x) => s + x.s, 0);
+  const txt = 'Buen día. Le escribimos de E&G ENERGY GROUP SAS.\n\nA la fecha registramos las siguientes facturas pendientes de ' + c.nombre + ':\n\n'
+    + pend.map(x => '• Factura ' + (x.f.numero || '—') + ' · vence ' + fch(x.f.fecha_vencimiento) + (x.f.fecha_vencimiento && String(x.f.fecha_vencimiento).slice(0, 10) < hoy ? ' (vencida)' : '') + ' · saldo ' + _cnuFmt(x.s)).join('\n')
+    + '\n\nTotal pendiente: ' + _cnuFmt(total) + '\n\nAgradecemos nos confirme la fecha de pago. Quedamos atentos. Muchas gracias.';
+  let tel = '';
+  try { await cnuCargarClientes(); const cli = (_cnuClientes || []).find(x => x.id === c.id); tel = String((cli && cli.telefono) || '').split(/[\/,;]/)[0].replace(/\D/g, ''); } catch (_) { }
+  if (/^3\d{9}$/.test(tel)) tel = '57' + tel;
+  if (!/^573\d{9}$/.test(tel)) { tel = ''; showToast('Este cliente no tiene celular en 👥 Clientes: WhatsApp te dejará elegir el contacto.', 'info', { durationMs: 7000 }); }
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
 }
 // ── ✉️ Correo de cobro con Claude (vía proxy seguro, solo COPIAR — no envía) ──
 let _cnuCorreoCli = null;
@@ -34271,7 +34447,7 @@ async function opFirmSinArchivo(btn) {
 // SOLO LECTURA: no escribe nada y no toca ningún módulo. Arranca solo para
 // Andrea (userCanSeeModule('buscador')). Sin IA: son consultas directas.
 var _bscUlt = null, _bscOcupado = false;
-function bscPuede() { return String((currentUser && currentUser.email) || '').toLowerCase() === 'andrea'; }
+function bscPuede() { const e = String((currentUser && currentUser.email) || '').toLowerCase(); return e === 'andrea' || e === 'alberto'; }   // v392: también alberto
 function bscInit() {
   const t = document.getElementById('page-title'); if (t) t.textContent = 'Buscador · trazabilidad por colada';
   const i = document.getElementById('bsc-q'); if (i) { try { i.focus(); } catch (_) { } }
