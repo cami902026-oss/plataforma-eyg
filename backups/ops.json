@@ -4374,60 +4374,6 @@
   "fecha_comprometida": "2026-09-23"
  },
  {
-  "id": 260,
-  "numero": "OP-2026-0268",
-  "cotizacion_id": "LM2579",
-  "oc_cliente": "OC-933-26",
-  "oc_archivo": null,
-  "cliente": "PGS",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 29764724,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-14T22:28:15.308319+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-14T22:29:22.609361+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-28"
- },
- {
   "id": 98,
   "numero": "OP-2026-0104",
   "cotizacion_id": "LM2209",
@@ -6696,60 +6642,6 @@
   "fecha_comprometida": "2026-09-30"
  },
  {
-  "id": 264,
-  "numero": "OP-2026-0272",
-  "cotizacion_id": "LM2662",
-  "oc_cliente": "OC-3136",
-  "oc_archivo": null,
-  "cliente": "CIAM",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 149400,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-16T15:30:30.092547+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-16T15:46:36.720264+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-18"
- },
- {
   "id": 155,
   "numero": "OP-2026-0161",
   "cotizacion_id": "LM2308",
@@ -8702,22 +8594,22 @@
   "fecha_comprometida": "2026-10-29"
  },
  {
-  "id": 211,
-  "numero": "OP-2026-0217",
-  "cotizacion_id": "LM2428",
-  "oc_cliente": "COM-002275",
+  "id": 267,
+  "numero": "OP-2026-0275",
+  "cotizacion_id": "LM2657",
+  "oc_cliente": "COM-000394",
   "oc_archivo": null,
   "cliente": "ANDES OPERATING",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "estado": "aprobada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T22:13:30.308+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 903180,
+  "valor_venta": 2161613,
   "costo_compras": null,
   "stages": [
    {
@@ -8744,16 +8636,16 @@
   "observaciones": "",
   "deleted": false,
   "created_by": "alexandra",
-  "created_at": "2026-11-19T20:49:24.400378+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-16T16:41:18.664019+00:00",
+  "created_at": "2026-12-17T22:04:29.653485+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T22:13:32.175379+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
   "enviada_por": null,
   "envio_medio": null,
   "envio_detalle": null,
-  "fecha_comprometida": "2026-11-22"
+  "fecha_comprometida": "2026-12-19"
  },
  {
   "id": 147,
@@ -10466,6 +10358,60 @@
   "fecha_comprometida": "2026-11-11"
  },
  {
+  "id": 266,
+  "numero": "OP-2026-0274",
+  "cotizacion_id": "LM2681",
+  "oc_cliente": "LM2681",
+  "oc_archivo": null,
+  "cliente": "PETRORIOS",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:33:35.884+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 840000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-17T15:42:52.240117+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-17T21:18:30.432992+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-17T21:17:14.542+00:00",
+  "enviada_por": "Alexandra",
+  "envio_medio": "OTRO",
+  "envio_detalle": "PETRORIOS",
+  "fecha_comprometida": "2026-12-19"
+ },
+ {
   "id": 226,
   "numero": "OP-2026-0232",
   "cotizacion_id": "LM2529-2",
@@ -11006,60 +10952,6 @@
   "fecha_comprometida": "2026-11-25"
  },
  {
-  "id": 261,
-  "numero": "OP-2026-0269",
-  "cotizacion_id": "LM2653",
-  "oc_cliente": "LM2653",
-  "oc_archivo": null,
-  "cliente": "CIAM",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 938250,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-15T16:03:18.298184+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-15T16:15:22.888656+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-17"
- },
- {
   "id": 222,
   "numero": "OP-2026-0228",
   "cotizacion_id": "LM2565",
@@ -11166,6 +11058,60 @@
   "envio_medio": "CAMION_EG",
   "envio_detalle": "NICOLAS",
   "fecha_comprometida": "2026-11-29"
+ },
+ {
+  "id": 261,
+  "numero": "OP-2026-0269",
+  "cotizacion_id": "LM2653",
+  "oc_cliente": "LM2653",
+  "oc_archivo": null,
+  "cliente": "CIAM",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T18:57:10.498+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 938250,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-15T16:03:18.298184+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T21:23:12.828556+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-17T19:01:18.589+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "TRANSPORTADORA",
+  "envio_detalle": "BUS",
+  "fecha_comprometida": "2026-12-17"
  },
  {
   "id": 210,
@@ -11598,6 +11544,60 @@
   "envio_medio": "CAMION_EG",
   "envio_detalle": "NICOLAS",
   "fecha_comprometida": "2026-12-04"
+ },
+ {
+  "id": 239,
+  "numero": "OP-2026-0245",
+  "cotizacion_id": "LM2628",
+  "oc_cliente": null,
+  "oc_archivo": null,
+  "cliente": "HIDROCASANARE",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T23:24:44.066036+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 184749593,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": null,
+  "deleted": false,
+  "created_by": "andrea",
+  "created_at": "2026-12-05T17:55:57.115659+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T23:27:17.997102+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-09"
  },
  {
   "id": 240,
@@ -12226,9 +12226,9 @@
   "oc_cliente": "LM2633",
   "oc_archivo": null,
   "cliente": "ITC",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:25:08.171+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
@@ -12263,8 +12263,8 @@
   "deleted": false,
   "created_by": "alexandra",
   "created_at": "2026-12-11T17:30:12.576748+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-11T21:56:06.083185+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T19:26:43.462111+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -12434,60 +12434,6 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-06"
- },
- {
-  "id": 239,
-  "numero": "OP-2026-0245",
-  "cotizacion_id": "LM2628",
-  "oc_cliente": null,
-  "oc_archivo": null,
-  "cliente": "HIDROCASANARE",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 184749593,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": null,
-  "deleted": false,
-  "created_by": "andrea",
-  "created_at": "2026-12-05T17:55:57.115659+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-05T17:56:00.535372+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-09"
  },
  {
   "id": 203,
@@ -12660,69 +12606,15 @@
   "fecha_comprometida": "2026-12-13"
  },
  {
-  "id": 262,
-  "numero": "OP-2026-0270",
-  "cotizacion_id": "LM2146-1",
-  "oc_cliente": "4000000261",
-  "oc_archivo": null,
-  "cliente": "ARROW EXPLORATION LLANOS SUCURSAL COLOMBIA",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 5202810,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "O.C. 4000000261 del 11-dic-2026 · cantidades unificadas de los dos destinos. Reparto para el despacho: LICA = bornas 4/0 ×50, conector ×20, bornas 2/0 ×50, cinta 23 ×20, cinta 33 ×20, tornillos ×100 · LCNO = bornas 4/0 ×60, conector ×20, bornas 2/0 ×50, cinta 23 ×10, cinta 33 ×10, tornillos ×100",
-  "deleted": false,
-  "created_by": "andrea",
-  "created_at": "2026-12-15T16:16:49.36205+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-15T16:41:22.023518+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-16"
- },
- {
   "id": 253,
   "numero": "OP-2026-0261",
   "cotizacion_id": "LM2213-3",
   "oc_cliente": "OC-5673",
   "oc_archivo": null,
   "cliente": "New Granada Energy Corporation Sucursal Colombiana (NGEC-SC)",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "estado": "en_ejecucion",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:11:00.619+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
@@ -12758,7 +12650,7 @@
   "created_by": "alexandra",
   "created_at": "2026-12-12T00:21:20.721137+00:00",
   "updated_by": "alexandra",
-  "updated_at": "2026-12-16T18:23:42.149147+00:00",
+  "updated_at": "2026-12-17T21:28:39.03339+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -12766,6 +12658,114 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-14"
+ },
+ {
+  "id": 211,
+  "numero": "OP-2026-0217",
+  "cotizacion_id": "LM2428",
+  "oc_cliente": "COM-002275",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:18:51.812+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 903180,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-11-19T20:49:24.400378+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T21:55:07.619555+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-11-22"
+ },
+ {
+  "id": 256,
+  "numero": "OP-2026-0264",
+  "cotizacion_id": "LM2594",
+  "oc_cliente": "COM-000394",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:02:56.78+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 4461768,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-14T16:36:54.602031+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T21:55:09.650168+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-17T19:03:53.577+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "NIVCOLAS",
+  "fecha_comprometida": "2026-12-16"
  },
  {
   "id": 250,
@@ -12812,13 +12812,13 @@
   "created_by": "alexandra",
   "created_at": "2026-12-11T15:29:51.263313+00:00",
   "updated_by": "andrea",
-  "updated_at": "2026-12-12T03:32:17.168082+00:00",
+  "updated_at": "2026-12-17T21:57:34.564625+00:00",
   "extra": null,
   "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
+  "enviada_at": "2026-12-17T21:56:46.241+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "NICOLAS",
   "fecha_comprometida": "2026-12-14"
  },
  {
@@ -12876,114 +12876,6 @@
   "fecha_comprometida": "2026-12-11"
  },
  {
-  "id": 256,
-  "numero": "OP-2026-0264",
-  "cotizacion_id": "LM2594",
-  "oc_cliente": "COM-000394",
-  "oc_archivo": null,
-  "cliente": "ANDES OPERATING",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 4861768,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-14T16:36:54.602031+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-16T16:43:46.770118+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-16"
- },
- {
-  "id": 254,
-  "numero": "OP-2026-0262",
-  "cotizacion_id": "LM2602",
-  "oc_cliente": "LM2602",
-  "oc_archivo": null,
-  "cliente": "SKID EXPERT",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 3655750,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-14T15:05:12.542435+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-14T15:07:23.481997+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-16"
- },
- {
   "id": 265,
   "numero": "OP-2026-0273",
   "cotizacion_id": "LM2359-1",
@@ -13036,60 +12928,6 @@
   "envio_medio": "TRANSPORTADORA",
   "envio_detalle": "servientrega",
   "fecha_comprometida": "2026-12-18"
- },
- {
-  "id": 257,
-  "numero": "OP-2026-0265",
-  "cotizacion_id": "LM2650",
-  "oc_cliente": "OC-10416",
-  "oc_archivo": null,
-  "cliente": "PSI",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 217600,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-14T21:44:43.348929+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-14T21:45:23.489765+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-16"
  },
  {
   "id": 255,
@@ -13146,22 +12984,22 @@
   "fecha_comprometida": "2026-12-16"
  },
  {
-  "id": 259,
-  "numero": "OP-2026-0267",
-  "cotizacion_id": "LM2651",
-  "oc_cliente": "OC-10417",
+  "id": 254,
+  "numero": "OP-2026-0262",
+  "cotizacion_id": "LM2602",
+  "oc_cliente": "LM2602",
   "oc_archivo": null,
-  "cliente": "PSI",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "cliente": "SKID EXPERT",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T18:54:55.325+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 312000,
+  "valor_venta": 3655750,
   "costo_compras": null,
   "stages": [
    {
@@ -13188,9 +13026,117 @@
   "observaciones": "",
   "deleted": false,
   "created_by": "alexandra",
-  "created_at": "2026-12-14T22:01:39.892604+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-14T22:02:12.884422+00:00",
+  "created_at": "2026-12-14T15:05:12.542435+00:00",
+  "updated_by": "Andrea",
+  "updated_at": "2026-12-17T18:56:03.760877+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-17T18:56:01.696+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicoals",
+  "fecha_comprometida": "2026-12-16"
+ },
+ {
+  "id": 260,
+  "numero": "OP-2026-0268",
+  "cotizacion_id": "LM2579",
+  "oc_cliente": "OC-933-26",
+  "oc_archivo": null,
+  "cliente": "PGS",
+  "estado": "aprobada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:37:01.223+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 29764724,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-14T22:28:15.308319+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T19:37:03.234268+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-28"
+ },
+ {
+  "id": 257,
+  "numero": "OP-2026-0265",
+  "cotizacion_id": "LM2650",
+  "oc_cliente": "OC-10416",
+  "oc_archivo": null,
+  "cliente": "PSI",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:39:20.308+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 217600,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-14T21:44:43.348929+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T19:40:11.620046+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
@@ -13200,22 +13146,22 @@
   "fecha_comprometida": "2026-12-16"
  },
  {
-  "id": 263,
-  "numero": "OP-2026-0271",
-  "cotizacion_id": "LM2659",
-  "oc_cliente": "LM2659",
+  "id": 262,
+  "numero": "OP-2026-0270",
+  "cotizacion_id": "LM2146-1",
+  "oc_cliente": "4000000261",
   "oc_archivo": null,
-  "cliente": "HIDROCASANARE",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "cliente": "ARROW EXPLORATION LLANOS SUCURSAL COLOMBIA",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:33:57.867+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 26436275,
+  "valor_venta": 5202810,
   "costo_compras": null,
   "stages": [
    {
@@ -13239,19 +13185,19 @@
     "s": "pending"
    }
   ],
-  "observaciones": "",
+  "observaciones": "O.C. 4000000261 del 11-dic-2026 · cantidades unificadas de los dos destinos. Reparto para el despacho: LICA = bornas 4/0 ×50, conector ×20, bornas 2/0 ×50, cinta 23 ×20, cinta 33 ×20, tornillos ×100 · LCNO = bornas 4/0 ×60, conector ×20, bornas 2/0 ×50, cinta 23 ×10, cinta 33 ×10, tornillos ×100",
   "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-15T20:26:32.036831+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-15T20:28:01.139396+00:00",
+  "created_by": "andrea",
+  "created_at": "2026-12-15T16:16:49.36205+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T19:43:33.41819+00:00",
   "extra": null,
   "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-17"
+  "enviada_at": "2026-12-17T19:35:15.653+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicolas",
+  "fecha_comprometida": "2026-12-16"
  },
  {
   "id": 206,
@@ -13260,16 +13206,16 @@
   "oc_cliente": "COM-000394",
   "oc_archivo": null,
   "cliente": "ANDES OPERATING",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:30:01.228+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 7961873,
+  "valor_venta": 7869287,
   "costo_compras": null,
   "stages": [
    {
@@ -13297,8 +13243,8 @@
   "deleted": false,
   "created_by": "claude",
   "created_at": "2026-11-18T17:42:19.928688+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-16T16:34:44.733888+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T21:55:05.537783+00:00",
   "extra": {
    "cotiz_ids": [
     "LM2343",
@@ -13319,11 +13265,65 @@
    ]
   },
   "factura": null,
+  "enviada_at": "2026-12-17T19:35:41.979+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicolas",
+  "fecha_comprometida": "2026-11-25"
+ },
+ {
+  "id": 263,
+  "numero": "OP-2026-0271",
+  "cotizacion_id": "LM2659-1",
+  "oc_cliente": "LM2659",
+  "oc_archivo": null,
+  "cliente": "HIDROCASANARE",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T23:24:44.071693+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 33751355,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-15T20:26:32.036831+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-18T04:18:53.223856+00:00",
+  "extra": null,
+  "factura": null,
   "enviada_at": null,
   "enviada_por": null,
   "envio_medio": null,
   "envio_detalle": null,
-  "fecha_comprometida": "2026-11-25"
+  "fecha_comprometida": "2026-12-17"
  },
  {
   "id": 258,
@@ -13377,6 +13377,114 @@
   "enviada_por": "Andrea",
   "envio_medio": "TRANSPORTADORA",
   "envio_detalle": "SERVIENTREGA",
+  "fecha_comprometida": "2026-12-16"
+ },
+ {
+  "id": 264,
+  "numero": "OP-2026-0272",
+  "cotizacion_id": "LM2662",
+  "oc_cliente": "OC-3136",
+  "oc_archivo": null,
+  "cliente": "CIAM",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:01:38.368+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 149400,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-16T15:30:30.092547+00:00",
+  "updated_by": "Andrea",
+  "updated_at": "2026-12-17T19:02:48.051762+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-17T19:02:45.035+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "TRANSPORTADORA",
+  "envio_detalle": "BUS",
+  "fecha_comprometida": "2026-12-18"
+ },
+ {
+  "id": 259,
+  "numero": "OP-2026-0267",
+  "cotizacion_id": "LM2651",
+  "oc_cliente": "OC-10417",
+  "oc_archivo": null,
+  "cliente": "PSI",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:37:20.895+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 312000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-14T22:01:39.892604+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-17T19:39:00.291719+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-17T19:38:45.112+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "MOTO_EG",
+  "envio_detalle": "Alejandrio",
   "fecha_comprometida": "2026-12-16"
  }
 ]
