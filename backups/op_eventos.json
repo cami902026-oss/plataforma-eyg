@@ -16992,6 +16992,14 @@
   "at": "2026-12-17T23:28:23.258548+00:00"
  },
  {
+  "id": 3286,
+  "op_id": 268,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2582-1 · 8 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:00:11.432844+00:00"
+ },
+ {
   "id": 2045,
   "op_id": 173,
   "evento": "a_compras",
@@ -25614,5 +25622,85 @@
   "detalle": "Correccion de datos: la OP es de la cotizacion LM2659-1 (antes LM2659). Precios de la -1 en 3 lineas (reduccion 3\"x1 1/2\", valvulas de bola 1\"x300 y 1 1/2\"x300); venta $26.436.275 -> $33.751.355. A pedido de Andrea, 17-dic-2026.",
   "usuario": "andrea",
   "at": "2026-12-18T04:18:56.900383+00:00"
+ },
+ {
+  "id": 3285,
+  "op_id": 229,
+  "evento": "origen_desde_plan",
+  "detalle": "CARBON STEEL, ELBOW 90 DEGREES, LONG RADIUS, ASTM A 234 GR. WPB, DIMENSIONS AS PER ASME B16.9, BEVELED ENDS AS PER ASME B16.25 2\" SCH 80 · compras lo pasó a BODEGA en el plan CC-OP-2026-0235 · falta confirmar cuál producto es",
+  "usuario": "alexandra",
+  "at": "2026-12-18T15:38:25.205308+00:00"
+ },
+ {
+  "id": 3287,
+  "op_id": 268,
+  "evento": "compra_confirmada",
+  "detalle": " CONECTOR ESPIGO NPT ACERO 3/8\"           \n · se compra (Comprar igual): no sale de bodega",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:00:32.846712+00:00"
+ },
+ {
+  "id": 3288,
+  "op_id": 268,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0276 · 8 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:00:34.378885+00:00"
+ },
+ {
+  "id": 3289,
+  "op_id": 268,
+  "evento": "compra_confirmada",
+  "detalle": " CONECTOR ESPIGO NPT ACERO 3/8\"           \n · se compra (Comprar igual): no sale de bodega",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:00:49.356852+00:00"
+ },
+ {
+  "id": 3290,
+  "op_id": 268,
+  "evento": "descartada",
+  "detalle": "Descartada sin haber arrancado",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:31:16.474526+00:00"
+ },
+ {
+  "id": 3291,
+  "op_id": 269,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2582-1 · 14 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:31:33.596061+00:00"
+ },
+ {
+  "id": 3292,
+  "op_id": 269,
+  "evento": "compra_confirmada",
+  "detalle": "UNION UNIVERSAL 1/2' X 300 ROSCADA A/C · se compra (Comprar igual): no sale de bodega",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:32:02.881426+00:00"
+ },
+ {
+  "id": 3293,
+  "op_id": 269,
+  "evento": "compra_confirmada",
+  "detalle": " CONECTOR ESPIGO NPT ACERO 3/8\"           \n · se compra (Comprar igual): no sale de bodega",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:32:03.669711+00:00"
+ },
+ {
+  "id": 3294,
+  "op_id": 269,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0277 · 14 líneas (1 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-18T18:32:26.144657+00:00"
+ },
+ {
+  "id": 3295,
+  "op_id": 268,
+  "evento": "plan_eliminado",
+  "detalle": "CC-OP-2026-0276 · 8 líneas",
+  "usuario": "alexandra",
+  "at": "2026-12-18T21:22:20.019585+00:00"
  }
 ]
