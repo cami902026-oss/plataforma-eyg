@@ -13983,7 +13983,7 @@ function cnuRenderPagos() {
   const td = 'padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);';
   cont.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:680px;">' +
     '<thead><tr><th style="' + th + '">FECHA PAGO</th><th style="' + th + '">CLIENTE</th><th style="' + th + '">FACTURA</th><th style="' + th + '">EMITIDA</th><th style="' + th + 'text-align:right;">TOTAL</th><th style="' + th + 'text-align:right;">RECIBIDO</th><th style="' + th + '">VENDEDOR</th>' + (_cnuEsAdminCartera() ? '<th style="' + th + '"></th>' : '') + '</tr></thead><tbody>' +
-    fs.map(f => '<tr><td style="' + td + 'color:#86efac;font-weight:600;">' + f.fecha_pago + '</td>' +
+    fs.map(f => '<tr><td style="' + td + 'color:#86efac;font-weight:600;">' + f.fecha_pago + _cbpBancoTag(f) + '</td>' +
       '<td style="' + td + '">' + f.cliente_nombre + '</td>' +
       '<td style="' + td + '">#' + (f.numero || '—') + (f.cotizacion_id ? ' <span style="color:#c4b5fd;font-size:10px;">' + f.cotizacion_id + '</span>' : '') + '</td>' +
       '<td style="' + td + 'font-size:11px;">' + (f.fecha_facturacion || '—') + '</td>' +
@@ -13996,7 +13996,7 @@ function cnuRenderPagos() {
 function cnuExportPagos() {
   const fs = _cnuPagFiltradas();
   if (!fs.length) { showToast('Sin pagos para exportar con ese filtro.', 'error'); return; }
-  const rows = fs.map(f => ({ 'FECHA PAGO': f.fecha_pago, 'CLIENTE': f.cliente_nombre, 'NIT': f.nit || '', 'FACTURA': f.numero, 'EMITIDA': f.fecha_facturacion || '', 'TOTAL': parseFloat(f.monto_total || 0), 'RECIBIDO': parseFloat(f.valor_recibido || 0), 'VENDEDOR': f.vendedor || '' }));
+  const rows = fs.map(f => ({ 'FECHA PAGO': f.fecha_pago, 'CLIENTE': f.cliente_nombre, 'NIT': f.nit || '', 'FACTURA': f.numero, 'EMITIDA': f.fecha_facturacion || '', 'TOTAL': parseFloat(f.monto_total || 0), 'RECIBIDO': parseFloat(f.valor_recibido || 0), 'VENDEDOR': f.vendedor || '', 'BANCO': _cbpBancoTxt(f) }));
   const anio = (document.getElementById('cnu-pag-anio') || {}).value || 'Todos';
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Pagos');
@@ -14871,6 +14871,9 @@ function _cbpBancoRecordar(b) {
   b = String(b || '').trim().toUpperCase(); if (!b) return;
   try { const l = (JSON.parse(localStorage.getItem('energy_cnu_bancos') || '[]') || []).filter(function (x) { return x !== b; }); l.unshift(b); localStorage.setItem('energy_cnu_bancos', JSON.stringify(l.slice(0, 15))); } catch (_) { }
 }
+// v398 — el banco del pago a la vista (Pagos, historial del cliente y Excel). Pedido de Andrea, 21-dic-2026.
+function _cbpBancoTxt(f) { const b = String((f && f.banco) || '').trim().toUpperCase(); return (b.length > 2 && /[A-Z]/.test(b)) ? b : ''; }
+function _cbpBancoTag(f) { const b = _cbpBancoTxt(f); return b ? '<div style="font-size:10px;font-weight:400;color:var(--text-muted);">🏦 ' + _remiEsc(b) + '</div>' : ''; }
 function cbpAbrir() {
   if (!_cnuPuedeEscribir()) { showToast('Tu usuario es de consulta en Cartera — los pagos los registran Andrea o Alberto.', 'error'); return; }
   _cbpProps = []; _cbpSel = -1; _cbpValor = 0;
@@ -15284,7 +15287,7 @@ async function cnuHistorial(clienteId, nombre) {
         '<td style="' + td + 'font-size:11px;">' + (f.fecha_facturacion || '—') + '</td>' +
         '<td style="' + td + 'font-size:11px;">' + (f.fecha_vencimiento || '—') + '</td>' +
         '<td style="' + td + '"><span style="font-size:10px;font-weight:700;color:' + (anu ? '#94a3b8' : pag ? '#86efac' : '#fbbf24') + ';background:' + (anu ? 'rgba(148,163,184,.14)' : pag ? 'rgba(46,170,74,.12)' : 'rgba(232,160,32,.12)') + ';border-radius:10px;padding:2px 8px;">' + (anu ? '🚫 ANULADA' : (f.estado || '')) + '</span></td>' +
-        '<td style="' + td + 'font-size:11px;color:' + (pag ? '#86efac' : 'var(--text-muted)') + ';">' + (f.fecha_pago || '—') + '</td>' +
+        '<td style="' + td + 'font-size:11px;color:' + (pag ? '#86efac' : 'var(--text-muted)') + ';">' + (f.fecha_pago || '—') + (f.fecha_pago ? _cbpBancoTag(f) : '') + '</td>' +
         '<td style="' + td + 'text-align:right;">' + _cnuFmt(f.monto_total) + '</td>' +
         '<td style="' + td + 'text-align:right;color:#86efac;">' + _cnuFmt(f.valor_recibido) + '</td>' +
         '<td style="' + td + 'text-align:right;font-weight:600;color:' + (!anu && parseFloat(f.saldo || 0) > 0 ? '#fbbf24' : 'inherit') + ';">' + _cnuFmt(f.saldo) + '</td>' +
