@@ -2422,6 +2422,7 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
             <button class="btn btn-secondary" id="cnu-tab-btn-radic" onclick="cnuTab('radic')" style="width:auto;font-size:13px;padding:9px 16px;display:none;" title="Facturas radicadas por cliente: fecha de radicado y de vencimiento">📄 Facturas radicadas</button>
             <button class="btn btn-secondary" id="cnu-tab-btn-cext" onclick="cnuTab('cext')" style="width:auto;font-size:13px;padding:9px 16px;display:none;" title="Comisiones a terceros por cliente (solo Andrea y Alberto)">🤝 Comisiones externas</button>
             <span style="flex:1;"></span>
+            <button class="btn btn-primary" id="cnu-btn-buscarpago" onclick="cbpAbrir()" style="width:auto;font-size:13px;padding:9px 16px;" title="Escribe el valor que entró al banco y te digo de qué factura puede ser">🔎 Buscar pago</button>
             <button class="btn btn-primary" id="cnu-btn-nuevafact" onclick="cnuNuevaFactura()" style="width:auto;font-size:13px;padding:9px 16px;">➕ Nueva factura</button>
             <button class="btn btn-secondary" onclick="cnuCargar(true)" style="width:auto;font-size:13px;padding:9px 14px;" title="Vuelve a leer los datos de la nube">🔄 Actualizar</button>
             <span id="cnu-status" style="font-size:12px;color:var(--text-muted);"></span>
@@ -5368,8 +5369,33 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
         <div class="form-group"><label>Fecha del pago</label><input type="date" id="cnup-fecha"></div>
         <div class="form-group"><label>Valor recibido</label><input type="number" id="cnup-valor" oninput="cnuPagoCalc()"></div>
       </div>
+      <div class="form-group"><label>Banco al que entró (opcional)</label><input type="text" id="cnup-banco" list="cnu-bancos-dl" placeholder="Ej: BANCOLOMBIA" autocomplete="off"></div>
       <div id="cnup-resultado" style="font-size:12px;color:#fbbf24;margin-bottom:10px;"></div>
       <button class="btn btn-primary" id="cnup-guardar-btn" onclick="cnuPagoGuardar()">💾 Registrar pago</button>
+    </div>
+  </div>
+</div>
+
+<!-- v397 · 🔎 BUSCAR PAGO: se escribe el valor que entró al banco y propone la(s) factura(s). Funciones cbp* junto a cnuPagoGuardar. -->
+<datalist id="cnu-bancos-dl"></datalist>
+<div class="modal-overlay" id="modal-cnu-bpago">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <div class="modal-title">🔎 Buscar pago: ¿de qué factura es?</div>
+      <button class="close-btn" onclick="closeModal('modal-cnu-bpago')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Valor que entró</label><input type="number" id="cbp-valor" placeholder="Ej: 2728852.89" onkeydown="if(event.key==='Enter')cbpBuscar()"></div>
+        <div class="form-group"><label>Fecha del pago</label><input type="date" id="cbp-fecha"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Banco al que entró</label><input type="text" id="cbp-banco" list="cnu-bancos-dl" placeholder="Ej: BANCOLOMBIA" autocomplete="off"></div>
+        <div class="form-group"><label>Cliente (opcional)</label><input type="text" id="cbp-cliente" placeholder="Nombre o NIT, si lo sabes" onkeydown="if(event.key==='Enter')cbpBuscar()"></div>
+      </div>
+      <button class="btn btn-primary" onclick="cbpBuscar()" style="margin-bottom:12px;">🔎 Buscar</button>
+      <div id="cbp-res" style="max-height:340px;overflow-y:auto;"></div>
+      <div id="cbp-detalle" style="margin-top:10px;"></div>
     </div>
   </div>
 </div>
@@ -13907,6 +13933,7 @@ function cnuRenderTodo() {
     const _esc = _cnuPuedeEscribir();
     const b1 = document.getElementById('cnu-btn-nuevafact'); if (b1) b1.style.display = _esc ? '' : 'none';
     const b2 = document.getElementById('cnu-btn-nuevocliente'); if (b2) b2.style.display = _esc ? '' : 'none';
+    const b3 = document.getElementById('cnu-btn-buscarpago'); if (b3) b3.style.display = _esc ? '' : 'none';   // v397
   } catch(_) {}
   cnuRenderResumen(); cnuRenderLista(); cnuComMeses(); cnuRenderComisiones();
   try { cnuPagAnios(); cnuRenderPagos(); } catch(_){}
@@ -14706,6 +14733,7 @@ function cnuPago(id) {
     '<br>Recibido: ' + _cnuFmt(f.valor_recibido) + ' · <b style="color:#fbbf24;">Saldo: ' + _cnuFmt(f.saldo) + '</b>';
   document.getElementById('cnup-fecha').value = _cnuHoy();
   document.getElementById('cnup-valor').value = parseFloat(f.saldo || 0);
+  try { document.getElementById('cnup-banco').value = ''; _cbpBancosDL(); } catch (_) { }   // v397
   cnuPagoCalc();
   openModal('modal-cnu-pago');
 }
@@ -14729,6 +14757,8 @@ async function cnuPagoGuardar() {
   const saldo = Math.max(0, Math.round((parseFloat(f.saldo || 0) - v) * 100) / 100);
   const pagada = saldo <= 0;
   const patch = { valor_recibido: recibido, saldo, fecha_pago: fecha, actualizado_en: new Date().toISOString() };
+  let _banco = ''; try { _banco = (document.getElementById('cnup-banco').value || '').trim().toUpperCase(); } catch (_) { }   // v397
+  if (_banco) patch.banco = _banco;
   if (pagada) {
     patch.estado = 'PAGADA'; patch.estado_financiero = 'PAGADA';
     patch.mes_pago = (_CNU_MES_NOM[parseInt(fecha.slice(5, 7)) - 1] || '') + ' ' + fecha.slice(0, 4);
@@ -14737,7 +14767,7 @@ async function cnuPagoGuardar() {
   const btn = document.getElementById('cnup-guardar-btn'); btn.disabled = true;
   try {
     await sbCartera('PATCH', 'cartera_facturas?id=eq.' + f.id, patch);
-    await _cnuAbonoRegistrar({ f: f, valor: v, fecha: fecha });   // v392: cada pago o abono queda con su fecha (aparte, no cambia la factura)
+    await _cnuAbonoRegistrar({ f: f, valor: v, fecha: fecha, banco: _banco }); try { _cbpBancoRecordar(_banco); } catch (_) { }   // v392: cada pago o abono queda con su fecha (aparte, no cambia la factura)
     closeModal('modal-cnu-pago');
     showToast(pagada
       ? '✅ Factura #' + (f.numero || '') + ' PAGADA' + (parseFloat(f.comision || 0) > 0 ? ' — comisión de ' + (f.vendedor || '') + ' lista para su quincena' : '')
@@ -14746,6 +14776,227 @@ async function cnuPagoGuardar() {
     cnuCargar(true);
   } catch(e) { showToast('Error registrando el pago: ' + e.message, 'error'); }
   btn.disabled = false;
+}
+// ── v397 (21-dic-2026) · 🔎 BUSCAR PAGO ──────────────────────────────────────
+// Pedido de Andrea: «estoy sufriendo mucho para relacionar los pagos; quiero ingresar el dato y que el
+// buscador halle qué factura puede ser». Respuestas suyas: tiene VALOR y FECHA (y quiere anotar el BANCO al
+// que entró el pago); lo difícil es «un pago, varias facturas» y que «el valor no coincide, a veces hacen
+// reteIVA a veces no»; ingreso uno por uno; el buscador PROPONE y ella confirma.
+// Qué hace: con el valor recibido busca entre las facturas PENDIENTES (a) la que coincide exacto, tal cual
+// o descontando retefuente 2,5 % de la base y/o reteIVA 15 % del IVA; (b) el grupo de facturas del MISMO
+// cliente que suma ese valor; (c) las parecidas, mostrando la diferencia. Nada se guarda hasta «Registrar».
+// Al registrar hace lo mismo que el botón 💰 de la factura (valor recibido, saldo, PAGADA, mes y quincena,
+// historial de abonos) y además anota el banco. Solo andrea y alberto (_cnuPuedeEscribir).
+const _CBP_RF = 0.025, _CBP_RIVA = 0.15, _CBP_MAXGRUPO = 14, _CBP_TOL = 5;
+let _cbpProps = [], _cbpSel = -1, _cbpValor = 0, _cbpGuardando = false;
+function _cbpR2(n) { return Math.round((+n || 0) * 100) / 100; }
+function _cbpNorm(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/ +/g, ' ').trim(); }
+function _cbpDatos(f) {
+  const total = +f.monto_total || 0, base = +f.monto_antes_iva || 0;
+  return { total: total, base: base, saldo: +f.saldo || 0, rec: +f.valor_recibido || 0, rfReg: +f.retefuente || 0, iva: (base > 0 && total > base) ? _cbpR2(total - base) : 0 };
+}
+// Lo que el cliente pudo haber consignado por una factura. Los descuentos solo se prueban en facturas sin abonos.
+function _cbpVariantes(f) {
+  const d = _cbpDatos(f), out = { exacto: { k: 'exacto', rf: 0, riva: 0, esp: d.saldo } };
+  if (d.rec > 0.5 || d.base <= 0) return out;
+  const rf = d.rfReg > 0 ? 0 : _cbpR2(d.base * _CBP_RF), riva = d.iva > 0 ? _cbpR2(d.iva * _CBP_RIVA) : 0;
+  if (rf > 0) out.rf = { k: 'rf', rf: rf, riva: 0, esp: _cbpR2(d.saldo - rf) };
+  if (riva > 0) out.riva = { k: 'riva', rf: 0, riva: riva, esp: _cbpR2(d.saldo - riva) };
+  if (rf > 0 && riva > 0) out['rf+riva'] = { k: 'rf+riva', rf: rf, riva: riva, esp: _cbpR2(d.saldo - rf - riva) };
+  return out;
+}
+// Función pura (sin pantalla ni red): devuelve las propuestas ordenadas de la más segura a la menos.
+function _cbpBuscar(valor, facturas, filtro) {
+  valor = _cbpR2(valor); const out = []; if (!(valor > 0)) return out;
+  const q = _cbpNorm(filtro), qd = String(filtro || '').replace(/\D/g, '');
+  let pend = (facturas || []).filter(function (f) { return f && f.estado === 'PENDIENTE' && (+f.saldo || 0) > 0.5; });
+  if (q) pend = pend.filter(function (f) { return _cbpNorm(f.cliente_nombre).indexOf(q) >= 0 || (qd.length >= 4 && String(f.nit || '').replace(/\D/g, '').indexOf(qd) >= 0); });
+  const ORD = ['exacto', 'rf', 'riva', 'rf+riva'], usadas = {};
+  // (a) una sola factura que coincide
+  pend.forEach(function (f) {
+    const vs = _cbpVariantes(f); let mejor = null;
+    ORD.forEach(function (k) { const v = vs[k]; if (!v) return; const dif = _cbpR2(valor - v.esp); if (Math.abs(dif) <= _CBP_TOL && (!mejor || Math.abs(dif) < Math.abs(mejor.dif))) mejor = { v: v, dif: dif }; });
+    if (mejor) { usadas[f.id] = 1; out.push({ tipo: 'exacta', orden: mejor.v.k === 'exacto' ? 0 : 1, dif: mejor.dif, items: [{ f: f, aplicar: valor, rf: mejor.v.rf, riva: mejor.v.riva, vk: mejor.v.k }] }); }
+  });
+  // (b) varias facturas del mismo cliente que suman el valor (el mismo descuento en todas)
+  const porCli = {}; pend.forEach(function (f) { const k = f.cliente_id != null ? 'c' + f.cliente_id : 'n' + _cbpNorm(f.cliente_nombre); (porCli[k] = porCli[k] || []).push(f); });
+  const grupos = [];
+  Object.keys(porCli).forEach(function (k) {
+    let l = porCli[k]; if (l.length < 2) return;
+    l = l.slice().sort(function (a, b) { return String(a.fecha_facturacion || '').localeCompare(String(b.fecha_facturacion || '')) || (a.id - b.id); });
+    const recortado = l.length > _CBP_MAXGRUPO; if (recortado) l = l.slice(0, _CBP_MAXGRUPO);
+    const n = l.length, vars = l.map(_cbpVariantes), vistos = {};
+    ORD.forEach(function (vk) {
+      // si una factura no admite ese descuento (ya tiene retefuente, tiene abonos, no tiene IVA) entra con el más cercano
+      const usa = vars.map(function (vs) { return vs[vk] || (vk === 'rf+riva' ? (vs.riva || vs.rf) : null) || vs.exacto; });
+      const esp = usa.map(function (v) { return v.esp; });
+      for (let m = 3; m < (1 << n); m++) {
+        if (!(m & (m - 1))) continue;                                   // un solo bit = una sola factura: ya se vio en (a)
+        let s = 0, c = 0; for (let i = 0; i < n; i++) if (m & (1 << i)) { s += esp[i]; c++; }
+        const dif = _cbpR2(valor - s); if (Math.abs(dif) > _CBP_TOL + c) continue;
+        let firma = m + ':'; for (let i = 0; i < n; i++) if (m & (1 << i)) firma += usa[i].k + ',';
+        if (vistos[firma]) continue; vistos[firma] = 1;
+        const items = []; let resto = valor, ult = -1;
+        for (let i = 0; i < n; i++) if (m & (1 << i)) { items.push({ f: l[i], aplicar: _cbpR2(esp[i]), rf: usa[i].rf, riva: usa[i].riva, vk: usa[i].k }); resto = _cbpR2(resto - esp[i]); ult = items.length - 1; }
+        items[ult].aplicar = _cbpR2(items[ult].aplicar + resto);            // los pesos de redondeo van a la última
+        grupos.push({ tipo: 'grupo', orden: 2, dif: dif, items: items, recortado: recortado });
+      }
+    });
+  });
+  grupos.sort(function (a, b) { return (a.items.length - b.items.length) || (Math.abs(a.dif) - Math.abs(b.dif)); });
+  grupos.slice(0, 15).forEach(function (g) { out.push(g); });
+  // (c) parecidas: una factura cuyo saldo queda cerca (hasta 6 % por debajo o 1 % por encima)
+  const cerca = [];
+  pend.forEach(function (f) {
+    if (usadas[f.id]) return; const d = _cbpDatos(f), dif = _cbpR2(valor - d.saldo), p = dif / d.saldo;
+    if (p >= -0.06 && p <= 0.01) { usadas[f.id] = 1; cerca.push({ tipo: 'cercana', orden: 3, dif: dif, items: [{ f: f, aplicar: valor, rf: 0, riva: 0, vk: 'exacto' }] }); }
+  });
+  cerca.sort(function (a, b) { return Math.abs(a.dif) - Math.abs(b.dif); });
+  cerca.slice(0, 8).forEach(function (c) { out.push(c); });
+  // (d) con cliente escrito: el resto de sus pendientes, para abonos o casos que no cuadran por valor
+  if (q) pend.filter(function (f) { return !usadas[f.id]; })
+    .sort(function (a, b) { return String(a.fecha_facturacion || '').localeCompare(String(b.fecha_facturacion || '')); }).slice(0, 30)
+    .forEach(function (f) { out.push({ tipo: 'cliente', orden: 4, dif: _cbpR2(valor - (+f.saldo || 0)), items: [{ f: f, aplicar: valor, rf: 0, riva: 0, vk: 'exacto' }] }); });
+  out.sort(function (a, b) { return a.orden - b.orden; });
+  return out;
+}
+function _cbpBancosLista() {
+  const s = {}; ['BANCOLOMBIA', 'DAVIVIENDA', 'BANCO DE BOGOTA', 'BBVA', 'BANCO DE OCCIDENTE', 'EFECTIVO'].forEach(function (b) { s[b] = 1; });
+  try { (JSON.parse(localStorage.getItem('energy_cnu_bancos') || '[]') || []).forEach(function (b) { if (b) s[String(b).toUpperCase()] = 1; }); } catch (_) { }
+  try { (_cnuFacturas || []).forEach(function (f) { const b = String(f.banco || '').trim().toUpperCase(); if (b.length > 2 && /[A-Z]/.test(b)) s[b] = 1; }); } catch (_) { }
+  return Object.keys(s).sort();
+}
+function _cbpBancosDL() { try { const dl = document.getElementById('cnu-bancos-dl'); if (dl) dl.innerHTML = _cbpBancosLista().map(function (b) { return '<option value="' + _remiEsc(b).replace(/"/g, '&quot;') + '">'; }).join(''); } catch (_) { } }
+function _cbpBancoRecordar(b) {
+  b = String(b || '').trim().toUpperCase(); if (!b) return;
+  try { const l = (JSON.parse(localStorage.getItem('energy_cnu_bancos') || '[]') || []).filter(function (x) { return x !== b; }); l.unshift(b); localStorage.setItem('energy_cnu_bancos', JSON.stringify(l.slice(0, 15))); } catch (_) { }
+}
+function cbpAbrir() {
+  if (!_cnuPuedeEscribir()) { showToast('Tu usuario es de consulta en Cartera — los pagos los registran Andrea o Alberto.', 'error'); return; }
+  _cbpProps = []; _cbpSel = -1; _cbpValor = 0;
+  ['cbp-valor', 'cbp-banco', 'cbp-cliente'].forEach(function (id) { const e = document.getElementById(id); if (e) e.value = ''; });
+  document.getElementById('cbp-fecha').value = _cnuHoy();
+  document.getElementById('cbp-res').innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:10px 2px;">Escribe el valor que entró al banco y pulsa «Buscar».</div>';
+  document.getElementById('cbp-detalle').innerHTML = '';
+  _cbpBancosDL();
+  openModal('modal-cnu-bpago');
+  setTimeout(function () { try { document.getElementById('cbp-valor').focus(); } catch (_) { } }, 120);
+}
+async function cbpBuscar() {
+  const res = document.getElementById('cbp-res'), v = parseFloat(document.getElementById('cbp-valor').value) || 0;
+  document.getElementById('cbp-detalle').innerHTML = ''; _cbpProps = []; _cbpSel = -1; _cbpValor = _cbpR2(v);
+  if (!(v > 0)) { res.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:10px 2px;">Escribe el valor recibido.</div>'; return; }
+  res.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:10px 2px;">⏳ Leyendo Cartera…</div>';
+  let fs;
+  try { fs = await sbCartera('GET', 'cartera_facturas?estado=eq.PENDIENTE&select=*&order=fecha_facturacion.asc&limit=5000'); }
+  catch (e) { res.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:10px 2px;">Sin conexión con la nube: ' + _remiEsc(e && e.message || e) + '</div>'; return; }
+  if (_cbpR2(parseFloat(document.getElementById('cbp-valor').value) || 0) !== _cbpValor) return;     // cambió el valor mientras leía
+  _cbpProps = _cbpBuscar(v, fs || [], document.getElementById('cbp-cliente').value);
+  _cbpPintar((fs || []).length);
+}
+function _cbpDescTxt(it) {
+  const p = [];
+  if (it.rf > 0) p.push('retefuente 2,5 % (' + _cnuFmt(it.rf) + ')');
+  if (it.riva > 0) p.push('reteIVA 15 % (' + _cnuFmt(it.riva) + ')');
+  return p.join(' y ');
+}
+function _cbpPintar(nPend) {
+  const res = document.getElementById('cbp-res');
+  if (!_cbpProps.length) {
+    res.innerHTML = '<div style="font-size:12px;color:#fbbf24;padding:10px 2px;line-height:1.6;">No encontré ninguna factura pendiente (' + (nPend || 0) + ' revisadas) que cuadre con ' + _cnuFmt(_cbpValor) +
+      ', ni sola ni sumando varias del mismo cliente. Escribe el nombre del cliente arriba y vuelve a buscar para ver todas sus facturas pendientes y aplicar el pago como abono.</div>';
+    return;
+  }
+  const CH = { exacta: ['✅ Coincide', '#34d399'], grupo: ['🧩 Varias facturas suman', '#60a5fa'], cercana: ['🟡 Parecida', '#fbbf24'], cliente: ['📄 Del cliente', '#94a3b8'] };
+  res.innerHTML = _cbpProps.map(function (p, i) {
+    const ch = CH[p.tipo], f0 = p.items[0].f, sel = i === _cbpSel;
+    let expl = '';
+    if (p.tipo === 'exacta') { const d = _cbpDescTxt(p.items[0]); expl = d ? 'Es el saldo menos ' + d + '.' : 'Es exactamente el saldo.'; }
+    else if (p.tipo === 'grupo') { const d = _cbpDescTxt(p.items[0]); expl = p.items.length + ' facturas' + (d ? ', descontando retefuente y/o reteIVA' : '') + ' suman el valor' + (Math.abs(p.dif) > 0.5 ? ' (diferencia ' + _cnuFmt(Math.abs(p.dif)) + ')' : '') + '.' + (p.recortado ? ' Se miraron solo las ' + _CBP_MAXGRUPO + ' más antiguas del cliente.' : ''); }
+    else { const d = _cbpDatos(f0), falta = _cbpR2(d.saldo - _cbpValor); expl = falta > 0 ? 'Faltan ' + _cnuFmt(falta) + ' para el saldo' + (d.base > 0 ? ' (' + (falta / d.base * 100).toFixed(2).replace('.', ',') + ' % de la base)' : '') + '.' : 'Sobran ' + _cnuFmt(-falta) + ' sobre el saldo.'; }
+    return '<div onclick="cbpElegir(' + i + ')" style="cursor:pointer;border:1px solid ' + (sel ? ch[1] : 'rgba(148,163,184,.25)') + ';background:' + (sel ? 'rgba(96,165,250,.10)' : 'transparent') + ';border-radius:10px;padding:10px 12px;margin-bottom:8px;">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;font-weight:700;color:' + ch[1] + ';">' + ch[0] + '</span><b style="font-size:13px;">' + _remiEsc(f0.cliente_nombre || '—') + '</b></div>' +
+      p.items.map(function (it) { const f = it.f; return '<div style="font-size:12px;margin-top:4px;">Factura <b>#' + _remiEsc(f.numero || '—') + '</b> · saldo ' + _cnuFmt(f.saldo) + ' · del ' + _remiEsc(String(f.fecha_facturacion || '').slice(0, 10)) + (f.fecha_vencimiento ? ' · vence ' + _remiEsc(String(f.fecha_vencimiento).slice(0, 10)) : '') + (f.oc ? ' · O.C. ' + _remiEsc(f.oc) : '') + '</div>'; }).join('') +
+      '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">' + expl + '</div></div>';
+  }).join('');
+}
+function cbpElegir(i) {
+  if (_cbpGuardando) return;
+  _cbpSel = i; _cbpPintar(); const p = _cbpProps[i], det = document.getElementById('cbp-detalle'); if (!p) { det.innerHTML = ''; return; }
+  let h = '<div style="background:rgba(15,43,91,.35);border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.7;">';
+  if (p.tipo === 'exacta' || p.tipo === 'grupo') {
+    h += '<b>Al registrar:</b>' + p.items.map(function (it) { const d = _cbpDescTxt(it); return '<br>• Factura #' + _remiEsc(it.f.numero || '—') + ': recibido ' + _cnuFmt(it.aplicar) + (d ? ', el cliente descontó ' + d : '') + ' → queda <b>PAGADA</b>.'; }).join('');
+  } else {
+    const f = p.items[0].f, falta = _cbpR2((+f.saldo || 0) - _cbpValor);
+    if (falta > 0) h += '<b>Factura #' + _remiEsc(f.numero || '—') + ':</b> recibido ' + _cnuFmt(_cbpValor) + ', faltan ' + _cnuFmt(falta) + ' para el saldo.<br>' +
+      '<label style="display:block;margin-top:6px;">¿Qué hago con la diferencia?</label>' +
+      '<select id="cbp-dif" style="width:100%;padding:8px 10px;margin-top:4px;background:var(--card-bg);color:#fff;"><option value="">— Elige —</option>' +
+      '<option value="abono">Es un abono: la factura sigue pendiente con saldo ' + _cnuFmt(falta) + '</option>' +
+      '<option value="cerrar">El cliente descontó esa diferencia: la factura queda PAGADA</option></select>';
+    else h += '<b>Factura #' + _remiEsc(f.numero || '—') + ':</b> recibido ' + _cnuFmt(_cbpValor) + (falta < 0 ? ' (recibido de más: ' + _cnuFmt(-falta) + ')' : '') + ' → queda <b>PAGADA</b>.';
+  }
+  h += '</div><button class="btn btn-primary" id="cbp-guardar-btn" onclick="cbpRegistrar()" style="margin-top:10px;">💾 Registrar pago</button>';
+  det.innerHTML = h;
+  try { det.scrollIntoView({ block: 'nearest' }); } catch (_) { }
+}
+async function cbpRegistrar() {
+  if (!_cnuPuedeEscribir()) { showToast('Tu usuario es de consulta en Cartera.', 'error'); return; }
+  const p = _cbpProps[_cbpSel]; if (!p || _cbpGuardando) return;
+  const fecha = document.getElementById('cbp-fecha').value, banco = (document.getElementById('cbp-banco').value || '').trim().toUpperCase();
+  if (!fecha) { showToast('Falta la fecha del pago.', 'error'); return; }
+  if (_cbpR2(parseFloat(document.getElementById('cbp-valor').value) || 0) !== _cbpValor) { showToast('Cambiaste el valor: pulsa «Buscar» otra vez antes de registrar.', 'error'); return; }
+  let modo = 'cerrar';
+  if (p.tipo === 'cercana' || p.tipo === 'cliente') {
+    const falta = _cbpR2((+p.items[0].f.saldo || 0) - _cbpValor);
+    if (falta > 0) { const s = document.getElementById('cbp-dif'); modo = s ? s.value : ''; if (!modo) { showToast('Elige qué hacer con la diferencia.', 'error'); return; } }
+  }
+  const btn = document.getElementById('cbp-guardar-btn'); _cbpGuardando = true; if (btn) btn.disabled = true;
+  const hechas = [];
+  try {
+    // Releer las facturas justo antes de escribir: si alguien las tocó desde que se buscó, no se registra nada.
+    const ids = p.items.map(function (it) { return it.f.id; });
+    const frescas = await sbCartera('GET', 'cartera_facturas?id=in.(' + ids.join(',') + ')&select=id,estado,saldo,valor_recibido,retefuente');
+    const cambiada = p.items.find(function (it) { const n = (frescas || []).find(function (x) { return x.id === it.f.id; }); return !n || n.estado !== 'PENDIENTE' || Math.abs((+n.saldo || 0) - (+it.f.saldo || 0)) > 0.5 || Math.abs((+n.valor_recibido || 0) - (+it.f.valor_recibido || 0)) > 0.5 || Math.abs((+n.retefuente || 0) - (+it.f.retefuente || 0)) > 0.5; });
+    if (cambiada) throw new Error('la factura #' + (cambiada.f.numero || '') + ' cambió en Cartera desde que buscaste; pulsa «Buscar» otra vez');
+    const ahora = new Date().toISOString();
+    for (let i = 0; i < p.items.length; i++) {
+      const it = p.items[i], f = it.f, v = _cbpR2(it.aplicar);
+      const recibido = _cbpR2((+f.valor_recibido || 0) + v);
+      const saldo = modo === 'abono' ? Math.max(0, _cbpR2((+f.saldo || 0) - v)) : 0, pagada = saldo <= 0;
+      const patch = { valor_recibido: recibido, saldo: saldo, fecha_pago: fecha, actualizado_en: ahora };
+      if (banco) patch.banco = banco;
+      if (pagada) {
+        patch.estado = 'PAGADA'; patch.estado_financiero = 'PAGADA';
+        patch.mes_pago = (_CNU_MES_NOM[parseInt(fecha.slice(5, 7)) - 1] || '') + ' ' + fecha.slice(0, 4);
+        patch.quincena = parseInt(fecha.slice(8, 10)) <= 15 ? 'Antes del 15' : 'Después del 15';
+        if (it.rf > 0 && !(+f.retefuente > 0)) patch.retefuente = it.rf;      // la retefuente que descontó y no estaba anotada
+      }
+      const r = await sbCartera('PATCH', 'cartera_facturas?id=eq.' + f.id + '&estado=eq.PENDIENTE', patch);
+      if (!r || r.length !== 1) throw new Error('la factura #' + (f.numero || '') + ' no se pudo actualizar (ya no está pendiente)');
+      hechas.push({ f: f, valor: v, fecha: fecha, banco: banco });
+      // Bitácora del cliente cuando el pago no es el saldo tal cual (descuentos, diferencia o pago repartido)
+      const falta = _cbpR2((+f.saldo || 0) - v), det = [];
+      if (it.rf > 0) det.push('retefuente ' + _cnuFmt(it.rf));
+      if (it.riva > 0) det.push('reteIVA ' + _cnuFmt(it.riva));
+      if (pagada && falta > 0.5 && !det.length) det.push('diferencia que descontó el cliente ' + _cnuFmt(falta));
+      if (det.length || p.items.length > 1) {
+        try { await sbCartera('POST', 'cartera_notas', [{ factura_id: f.id, cliente_id: f.cliente_id, usuario: (currentUser && currentUser.email) || '',
+          nota: '🔎 Pago de la factura #' + (f.numero || '') + ': recibido ' + _cnuFmt(v) + ' el ' + fecha + (banco ? ' en ' + banco : '') + (p.items.length > 1 ? ' (parte de una consignación de ' + _cnuFmt(_cbpValor) + ' por ' + p.items.length + ' facturas)' : '') + (det.length ? ' · ' + det.join(' · ') : '') + '.' }]); }
+        catch (eN) { console.warn('[cbp-nota]', eN && eN.message); }
+      }
+    }
+    await _cnuAbonoRegistrar(hechas);
+    _cbpBancoRecordar(banco);
+    closeModal('modal-cnu-bpago');
+    showToast('✅ Pago de ' + _cnuFmt(_cbpValor) + ' registrado en ' + (hechas.length > 1 ? hechas.length + ' facturas: ' : 'la factura ') + hechas.map(function (x) { return '#' + (x.f.numero || ''); }).join(', ') + (modo === 'abono' ? ' (abono)' : ''), 'success', { durationMs: 8000 });
+    _cbpProps = []; _cbpSel = -1;
+    cnuCargar(true);
+  } catch (e) {
+    if (hechas.length) { try { await _cnuAbonoRegistrar(hechas); } catch (_) { } }
+    showToast('No se registró ' + (hechas.length ? 'todo el pago. Quedaron registradas: ' + hechas.map(function (x) { return '#' + (x.f.numero || ''); }).join(', ') + '. Falló: ' : 'el pago: ') + _remiEsc(e && e.message || e), 'error', { durationMs: 15000 });
+    if (hechas.length) { closeModal('modal-cnu-bpago'); cnuCargar(true); }
+  }
+  _cbpGuardando = false; if (btn) btn.disabled = false;
 }
 // ── Clientes (BD) ──
 async function cnuRenderClientes() {
@@ -15082,7 +15333,9 @@ async function _cnuAbonoRegistrar(lista) {
       if (ya > previo + 0.5) { l = []; ya = 0; }      // la factura se reabrió a mano: lo anotado ya no vale, se empieza de nuevo
       // Lo recibido antes de que existiera este historial entra como un renglón con la fecha del último pago conocido.
       if (previo - ya > 0.5) l.push({ f: String(f.fecha_pago || f.fecha_facturacion || x.fecha).slice(0, 10), v: Math.round((previo - ya) * 100) / 100, u: 'anterior' });
-      l.push({ f: String(x.fecha).slice(0, 10), v: Math.round((+x.valor || 0) * 100) / 100, u: (currentUser && currentUser.email) || '', at: new Date().toISOString() });
+      const _ab = { f: String(x.fecha).slice(0, 10), v: Math.round((+x.valor || 0) * 100) / 100, u: (currentUser && currentUser.email) || '', at: new Date().toISOString() };
+      if (x.banco) _ab.b = String(x.banco);   // v397: banco al que entró
+      l.push(_ab);
       todo[k] = l;
     });
     await _cnuCfgGuardar('abonos', todo);
