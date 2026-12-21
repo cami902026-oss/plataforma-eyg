@@ -7,8 +7,332 @@ cambio que ya está en vivo: para verlo hay que recargar con **Ctrl + F5**.
 > repositorio. No se escribe a mano: si algo falta aquí, es que no se desplegó.
 
 
+## 21 de diciembre de 2026
+
+- v399 — Cartera: botón 🧾 Siigo (facturas de Siigo que faltan o no coinciden, registro con confirmación) + robot siigo-sync (SW v399)  
+  <sub>`5834b9b8b`</sub>
+- v398: banco del pago visible en Pagos, historial del cliente y Excel de pagos  
+  <sub>`1ab7b4689`</sub>
+- v397: Buscar pago en Cartera (propone la factura por valor, con retefuente/reteIVA y grupos del mismo cliente) + banco en el pago  
+  <sub>`dba6e8afd`</sub>
+- v396: lo adjudicado en remisiones, Cartera y lista de cotizaciones  
+  <sub>`6c22af59b`</sub>
+
+## 17 de diciembre de 2026
+
+- v395: ligar suma renglones del mismo material aunque pasen de lo pedido, con aviso  
+  <sub>`6fd6fa6bd`</sub>
+- v394: al ligar una remision, los renglones del mismo material se suman al item de la OP  
+  <sub>`54e76543d`</sub>
+- v393 Cartera: vendedor compartido GONZALO / SHEILA BARON con reparto fijo (5 % y 2 % antes de IVA)  
+  <sub>`9829aae80`</sub>
+
+## 16 de diciembre de 2026
+
+- v392: Cartera del cliente (saldo a una fecha, cupo, WhatsApp), registro de abonos y Buscador para Alberto  
+  <sub>`b229cbe72`</sub>
+- v391: Buscador - por que no cierra una OP  
+  <sub>`bfa047d2b`</sub>
+- v390: Buscador - coladas en lista abreviada, compras del mismo producto y fecha de compra  
+  <sub>`efe9208ba`</sub>
+- v389: Cartera - un abono parcial no cuenta como factura pagada  
+  <sub>`0753df8a8`</sub>
+
+## 15 de diciembre de 2026
+
+- v388 · Plan de Compras: columna «Vr. cotizado» (todos) y «Utilidad» (solo gerencia y Andrea)  
+  <sub>`4e31ead0b`</sub>
+
+## 9 de diciembre de 2026
+
+- v387 · Buscador: misma colada y mismo material aunque estén escritos distinto + dónde se compró  
+  <sub>`87b885963`</sub>
+- 🔎 Buscador: trazabilidad por colada, solo lectura, solo Andrea (SW v386)  
+  <sub>`b27eb3880`</sub>
+- 🔒 Candado de cierre: la OP no cierra sin la remisión firmada (SW v385)  
+  <sub>`8e7e64d91`</sub>
+- ✍️ Remisión firmada en la OP: subir archivo o foto por remisión (SW v384)  
+  <sub>`c60fcdcd9`</sub>
+
+## 8 de diciembre de 2026
+
+- Respaldo diario: se agregan las tablas de Órdenes de Pedido (ops, op_items, op_eventos, op_certificados, op_reservas)  
+  <sub>`0df5cb654`</sub>
+- v383: Alberto también ve el historial de facturas por comercial (solo lectura)  
+  <sub>`939f3bd99`</sub>
+- v382: «Falta entregar» en las OP (etiqueta, filtro y aviso dentro de la orden) + la lista de OP lee todas las líneas (paginado)  
+  <sub>`2548e33e6`</sub>
+
+## 4 de diciembre de 2026
+
+- v381: Mi historial de facturas para cada comercial (propias y compartidas, pagadas y pendientes, sin comisiones)  
+  <sub>`05c31960c`</sub>
+- v380: Suma para pagar muestra las facturas de los periodos marcados, por periodo con subtotal  
+  <sub>`075599049`</sub>
+- v379: casilla Sumar de Comisiones solo para andrea y alberto  
+  <sub>`b7fda4130`</sub>
+- v378: Comisiones - casilla Sumar y cuadro Suma para pagar (varios periodos, retencion %, total a pagar)  
+  <sub>`336d8208e`</sub>
+- v377: comision de Mario por meta del mes y porcentaje manual por factura  
+  <sub>`aeeb6e043`</sub>
+- v376: candado de cotizaciones, una cotizacion no reemplaza a otra distinta (LM2601)  
+  <sub>`9aa1903e9`</sub>
+
+## 3 de diciembre de 2026
+
+- v375: plan logistico por item en el Plan de compras  
+  <sub>`bcb4a897e`</sub>
+
+## 1 de diciembre de 2026
+
+- v374: Abastecimiento carga todos los productos y el kardex completo (paginado de a 1.000)  
+  <sub>`085c5b124`</sub>
+
+## 28 de noviembre de 2026
+
+- v373: Plan de compras - las lineas de BODEGA traen el costo del inventario (selector de producto y boton Actualizar costos de bodega)  
+  <sub>`0a1a66500`</sub>
+
+## 26 de noviembre de 2026
+
+- v372: Facturas radicadas - historial de facturas por comercial (fase 1 solo andrea, solo lectura)  
+  <sub>`4ce2e828c`</sub>
+- v371: Cartera - vendedor como lista desplegable (con Otro vendedor) y nombre unificado SHEILA BARON al guardar  
+  <sub>`6a8ab774d`</sub>
+
+## 19 de noviembre de 2026
+
+- v370: lista de precios para comerciales y asistentes, sin costos  
+  <sub>`53925905c`</sub>
+- v369: sinonimo ROSCADA=ROSCADO y clase 900/1500L en la lista de precios  
+  <sub>`32d9af63d`</sub>
+- v368: lista de precios en la cotizacion deja el nombre de bodega por defecto  
+  <sub>`e038f6194`</sub>
+- v367: lista de precios en la cotizacion - hojear por tipo  
+  <sub>`900704eb7`</sub>
+- v366: vendedor compartido Sheila/Mario y columnas a la vista en la lista de precios  
+  <sub>`a29e3d604`</sub>
+
+## 18 de noviembre de 2026
+
+- v365: lista de precios para alberto y en la cotizacion  
+  <sub>`074b66563`</sub>
+- v364: Lista de precios de inventario importado (fase 1, solo andrea)  
+  <sub>`0b3ce27a1`</sub>
+- v363: Facturas radicadas para los comerciales (fase 2)  
+  <sub>`18f3e65ed`</sub>
+- v362: Comisiones - «SHEILA» y «SHEILA BARON» se muestran como un solo comercial  
+  <sub>`41dd12442`</sub>
+- v361: Cartera - Facturas radicadas por cliente y comisiones compartidas por mitades (fase 1: solo andrea)  
+  <sub>`27c7a6468`</sub>
+- v360: casilla de descuento (%) en la orden de compra del plan de compras  
+  <sub>`345e2efff`</sub>
+
+## 12 de noviembre de 2026
+
+- v359: «Precios cotizados» trae descripción, desviación técnica y obs. proveedor  
+  <sub>`97966d3e7`</sub>
+
+## 9 de noviembre de 2026
+
+- Vigilante: reglas de facturas (repetidas, huecos del consecutivo, Cartera vs cotización/OP)  
+  <sub>`bb46f7d7c`</sub>
+
+## 5 de noviembre de 2026
+
+- 💰 Cartera: Alberto también ve el lápiz ✏️ de editar/anular facturas (v358)  
+  <sub>`92f708e74`</sub>
+- ✅ Tareas: todos asignan a todos · el responsable propone el cierre («Por revisar») y quien la creó cierra o devuelve · ventana única al iniciar sesión  
+  <sub>`fea5fd6ff`</sub>
+- 🔔 Campanita: el número se borra al abrir el panel (alertas vistas por usuario); solo cuenta las nuevas  
+  <sub>`8e5de1c81`</sub>
+- 📨 Ofertas: modo prueba de la ventana solo para Andrea (?prueba_ofertas=1, ofertas hasta 10 días)  
+  <sub>`7fa6524ca`</sub>
+- 📨 Ofertas en plataformas: ventana al iniciar sesión + alerta 1 día antes para todo el equipo; pasada la fecha ya no avisa  
+  <sub>`07f7a1a4d`</sub>
+- 🤝 Comisiones externas: calculadora visual (no guarda) + retefuente supuesta cuando Cartera no la trae  
+  <sub>`87403dc01`</sub>
+- 🤝 Cartera: pestaña «Comisiones externas» (solo Andrea y Alberto) — v352  
+  <sub>`574986fb3`</sub>
+
+## 4 de noviembre de 2026
+
+- Cotizaciones: hasta 3 fotos por ítem (SW v351)  
+  <sub>`3bc78d0a9`</sub>
+- Vinculación · Llenar formato con IA: placeholder del cliente sin ejemplo (SW v350)  
+  <sub>`8a6b299cb`</sub>
+- 📝 Llenar formatos de vinculación con IA (Vinculación › pestaña nueva) — v349  
+  <sub>`27bb967c9`</sub>
+
+## 3 de noviembre de 2026
+
+- Tema claro: selects con letra blanca sobre fondo blanco (Vendedor/Realizada/Aprobada) ahora legibles (SW v348)  
+  <sub>`23fe6f65c`</sub>
+
+## 31 de octubre de 2026
+
+- Tema claro: fondo blanco + letras azul marino con interruptor claro/oscuro (SW v347)  
+  <sub>`2c9f4025c`</sub>
+
+## 29 de octubre de 2026
+
+- Ligar remisión: expresión regular correcta, bloque principal compila (SW v346)  
+  <sub>`d1ad520bd`</sub>
+- Corrige expresión regular rota en «Ligar remisión» (SW v345)  
+  <sub>`6b54dd89f`</sub>
+- Ligar remisión: cliente con paréntesis o comas ya no rompe el filtro (SW v344)  
+  <sub>`94e603f43`</sub>
+
+## 28 de octubre de 2026
+
+- Remisión PDF: sello junto a las firmas, cierre que no se parte, modo compacto en remisiones largas (SW v343)  
+  <sub>`23c01be25`</sub>
+- Remisión PDF: el número de remisión sale en todas las hojas (SW v342)  
+  <sub>`a7cba37ee`</sub>
+
+## 26 de octubre de 2026
+
+- Consecutivo: el piso del servidor ignora cotizaciones borradas (SW v341)  
+  <sub>`d8a38bcdf`</sub>
+- Consecutivo de cotizaciones: con servidor manda el servidor (SW v340)  
+  <sub>`0044d7644`</sub>
+
+## 23 de octubre de 2026
+
+- Cotizaciones con alternativas guardan sus ítems; reintento no pisa cabecera más nueva; plan sin copias de guardado anterior (v340)  
+  <sub>`4046941fd`</sub>
+- Ligar remisión: ofrece las que ya llevan el número de esta OP; sin familia si la OP va partida por O.C. (SW v339)  
+  <sub>`4c1a69c07`</sub>
+- Mario solo ve sus cotizaciones; Remisiones en consulta; sin Plan de Compras (SW v338)  
+  <sub>`824d8f134`</sub>
+
+## 22 de octubre de 2026
+
+- 🔗 Portal de vinculación: clientes y proveedores suben documentos (SW v337)  
+  <sub>`182d8e09b`</sub>
+- Ofertas en Plataformas y Proyectos: pestaña de ofertas primero y por defecto (v336)  
+  <sub>`ff6e1777b`</sub>
+- Proyectos y Plataformas: lo ven todos; editan todos menos Nelsy y Vivian (v335)  
+  <sub>`21e6588c9`</sub>
+- Proyectos y Plataformas: pestaña Ofertas de plataformas (v334)  
+  <sub>`452151677`</sub>
+
+## 21 de octubre de 2026
+
+- Remisiones: una OP repartida por O.C. del cliente no es familia de entregas (v333)  
+  <sub>`af798fc64`</sub>
+- Contratos Marco: Alexandra lo ve (consulta); registrar sigue en Andrea/Alberto · SW v332  
+  <sub>`7ae6d9fdb`</sub>
+- feat: Ferreindustrial — 📖 Catálogo para mostrar al cliente (SW v331)  
+  <sub>`5609248fc`</sub>
+- feat: Ferreindustrial — tablero de pedidos, alistamiento, faltantes y campana (SW v330)  
+  <sub>`7d7bd4aed`</sub>
+- feat: Ferreindustrial — columna NOTAS en la carga de productos + clave de Vivian (SW v329)  
+  <sub>`fddcface0`</sub>
+- feat: logo y nombre Ferreindustrial en la empresa de ferretería (SW v326)  
+  <sub>`de5d6aa21`</sub>
+- Abastecimiento: pestaña «📈 Qué importar» (cotizado + pedidos + kardex por pieza) · SW v328  
+  <sub>`d159c129c`</sub>
+- Abastecimiento: Stock oculta los códigos OP- (casilla «Mostrar ítems de OP») · SW v327  
+  <sub>`0566944c9`</sub>
+
+## 20 de octubre de 2026
+
+- Remisiones: el cruce con la OP ignora tildes (26376 salía PARCIAL) · SW v326  
+  <sub>`8efa653bd`</sub>
+- style: Ferrenergy con piel clara de ferretería (SW v325)  
+  <sub>`0a3b64764`</sub>
+- feat: módulo Ferrenergy + selector de empresa (SW v324)  
+  <sub>`30b45995e`</sub>
+
+## 19 de octubre de 2026
+
+- v323 — OP: estado «Facturada · sin despachar» para material en custodia (SW v323)  
+  <sub>`3cf09290a`</sub>
+
+## 17 de octubre de 2026
+
+- v322 — OP: el número de cotización abre el editor para actualizar su estado + botón «← Volver a la OP» (SW v322)  
+  <sub>`81ffbb787`</sub>
+
+## 15 de octubre de 2026
+
+- Saldos a Favor: Alexandra con permisos completos (v321)  
+  <sub>`ddb8d763c`</sub>
+
+## 13 de octubre de 2026
+
+- Módulo «💳 Saldos a Favor» de proveedores (SW v320)  
+  <sub>`79205bda8`</sub>
+
+## 11 de octubre de 2026
+
+- Por legalizar: la O.C. deja de mandar si la factura está anotada en la cotización o el monto coincide (SW v319)  
+  <sub>`c91676f26`</sub>
+- BD cotizaciones: remisiones paginadas + respaldo por OP; ligar escribe cotizacion_id (SW v318)  
+  <sub>`1de2ac9f7`</sub>
+
+## 9 de octubre de 2026
+
+- Por legalizar: una O.C. contenida en la otra cuenta como la misma (PSI 0150 / factura 676) — SW v317  
+  <sub>`2e9a203a2`</sub>
+- Por legalizar: recalcula al abrir (>1 min), cada 3 min a la vista y al registrar factura en Cartera (SW v316)  
+  <sub>`013ffa0ff`</sub>
+- Por legalizar: solo «Entregado sin facturar» y «OP en curso» (SW v315)  
+  <sub>`f861cc251`</sub>
+- Por legalizar: OP con factura anotada pero sin cerrar va a la sección facturado (pestaña + correo 7 AM) — SW v314  
+  <sub>`5e1a0e7e5`</sub>
+- Por legalizar: sección 2 = facturado en Cartera sin certificados (SW v313)  
+  <sub>`09b0b7b66`</sub>
+- Por legalizar: solo secciones Entregado sin facturar y En curso (SW v312)  
+  <sub>`ab812f4c7`</sub>
+- Cartera: pestaña «Por legalizar» (mismo cálculo del correo 7 AM, antes de IVA, solo lectura) — SW v311  
+  <sub>`ea66cf3be`</sub>
+- Contratos Marco: módulo nuevo (solo Andrea/Alberto) réplica del Excel — tablero, contratos, consumos con sugerencias de Cartera, Excel (SW v310)  
+  <sub>`3bf0b6d23`</sub>
+
+## 8 de octubre de 2026
+
+- OP: medio de despacho «Moto Energy Group» al confirmar envío (SW v309)  
+  <sub>`f7cde136b`</sub>
+
+## 6 de octubre de 2026
+
+- fix(OP): el cruce con bodega entiende descripciones en inglés y deja de leer normas como medidas (SW v308)  
+  <sub>`6cb3b9bc9`</sub>
+
+## 5 de octubre de 2026
+
+- fix(cotizaciones BD): la lista de Supabase se refresca sola y ya no se corta en 1.000 (SW v307)  
+  <sub>`2169b11ac`</sub>
+- feat(proveedores): NIT/dirección/ciudad en la libreta + editar ya no borra los datos de la OC (SW v306)  
+  <sub>`dcc2ea493`</sub>
+- fix(plan compras): la OC carga NIT/dirección/teléfono/contacto desde la libreta de Proveedores (SW v305)  
+  <sub>`275493339`</sub>
+
+## 30 de septiembre de 2026
+
+- v304: la lista de cotizaciones se sincroniza desde Supabase; el JSON de 4,9 MB deja de subirse en cada guardado  
+  <sub>`df92b3455`</sub>
+- v303: el Excel del Plan de Compras muestra lo mismo que la pantalla  
+  <sub>`5ac20eb21`</sub>
+- v302: buscador de bodega más estricto, freno de ítems en $0, Recibir con número de familia, candado al renombrar remisiones y freno al guardar el plan  
+  <sub>`4b5f725be`</sub>
+- Cartera por legalizar: varios intentos + candado "ya salió hoy"  
+  <sub>`1b9414c80`</sub>
+
 ## 29 de septiembre de 2026
 
+- v301 OP: stock sumado por producto, sin líneas gemelas, remisión con ítem de cotización, plan cuadrado con la OP  
+  <sub>`48982d402`</sub>
+- 💼 Cartera por legalizar: una factura vieja de la misma cotización no cuenta para una OP nueva  
+  <sub>`7058093ad`</sub>
+- 💼 Cartera por legalizar: se quita la sección «Adjudicadas sin OP» (pedido de gerencia)  
+  <sub>`6898c2ec6`</sub>
+- 💼 Cartera por legalizar: columna «Para cerrar» (Lista / Falta MTR / Revisar monto)  
+  <sub>`650430923`</sub>
+- 💼 Cartera por legalizar: una OP puede traer varias cotizaciones (cotiz_ids)  
+  <sub>`287e4b893`</sub>
 - 💼 Cartera por legalizar: por ORDEN DE PEDIDO, valor ENTREGADO y cruce con Cartera → gerencia  
   <sub>`15165039e`</sub>
 - v300 — PDF/Excel de cotización: si la copia local no cabe, se confirma contra el servidor (SW v300)  
