@@ -1,0 +1,37 @@
+name: 🧾 Copia de facturas de Siigo
+
+# Lee las facturas de venta de Siigo y deja un resumen en Supabase (cartera_config,
+# clave «siigo_facturas») para el botón «🧾 Siigo» de Cartera. Solo LEE Siigo.
+# Pedido de Andrea, 21-dic-2026 (v399). Ver scripts/siigo_sync.py.
+#
+# GitHub atrasa los programados (a veces horas): por eso la plataforma también lo
+# lanza al instante con «🔄 Traer de Siigo ahora» (workflow_dispatch por el proxy).
+# El log es público: el script solo imprime conteos, nunca datos de facturas.
+on:
+  schedule:
+    - cron: '*/15 12-23 * * 1-6'   # lunes a sábado, 7 a. m. a 7 p. m. Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siigo-sync
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    name: 🧾 Leer Siigo y guardar la copia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 🧾 Copiar
+        env:
+          SIIGO_USERNAME:   ${{ secrets.SIIGO_USERNAME }}
+          SIIGO_ACCESS_KEY: ${{ secrets.SIIGO_ACCESS_KEY }}
+          SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
+        run: python scripts/siigo_sync.py

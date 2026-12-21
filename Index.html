@@ -2422,6 +2422,7 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
             <button class="btn btn-secondary" id="cnu-tab-btn-radic" onclick="cnuTab('radic')" style="width:auto;font-size:13px;padding:9px 16px;display:none;" title="Facturas radicadas por cliente: fecha de radicado y de vencimiento">📄 Facturas radicadas</button>
             <button class="btn btn-secondary" id="cnu-tab-btn-cext" onclick="cnuTab('cext')" style="width:auto;font-size:13px;padding:9px 16px;display:none;" title="Comisiones a terceros por cliente (solo Andrea y Alberto)">🤝 Comisiones externas</button>
             <span style="flex:1;"></span>
+            <button class="btn btn-secondary" id="cnu-btn-siigo" onclick="csgAbrir()" style="width:auto;font-size:13px;padding:9px 16px;" title="Facturas de Siigo que faltan en Cartera o que no coinciden">🧾 Siigo</button>
             <button class="btn btn-primary" id="cnu-btn-buscarpago" onclick="cbpAbrir()" style="width:auto;font-size:13px;padding:9px 16px;" title="Escribe el valor que entró al banco y te digo de qué factura puede ser">🔎 Buscar pago</button>
             <button class="btn btn-primary" id="cnu-btn-nuevafact" onclick="cnuNuevaFactura()" style="width:auto;font-size:13px;padding:9px 16px;">➕ Nueva factura</button>
             <button class="btn btn-secondary" onclick="cnuCargar(true)" style="width:auto;font-size:13px;padding:9px 14px;" title="Vuelve a leer los datos de la nube">🔄 Actualizar</button>
@@ -5378,6 +5379,23 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
 
 <!-- v397 · 🔎 BUSCAR PAGO: se escribe el valor que entró al banco y propone la(s) factura(s). Funciones cbp* junto a cnuPagoGuardar. -->
 <datalist id="cnu-bancos-dl"></datalist>
+<!-- v399 (21-dic-2026): 🧾 Siigo en Cartera — facturas de Siigo que faltan o no coinciden. -->
+<div class="modal-overlay" id="modal-cnu-siigo">
+  <div class="modal" style="width:96vw;max-width:860px;max-height:94vh;">
+    <div class="modal-header">
+      <div class="modal-title">🧾 Siigo: facturas contra Cartera</div>
+      <button class="close-btn" onclick="closeModal('modal-cnu-siigo')">✕</button>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+        <div id="csg-estado" style="font-size:11.5px;color:var(--text-muted);flex:1;min-width:200px;"></div>
+        <button class="btn btn-secondary" id="csg-btn-traer" onclick="csgTraerAhora()" style="width:auto;font-size:12px;padding:7px 12px;" title="Pide a Siigo la lista al instante (tarda cerca de un minuto)">🔄 Traer de Siigo ahora</button>
+      </div>
+      <div id="csg-lista"></div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.55;">Aquí solo se lee Siigo: nada se cambia allá. En Cartera solo se guarda lo que registres con el botón de cada factura.</div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-cnu-bpago">
   <div class="modal" style="max-width:640px;">
     <div class="modal-header">
@@ -13934,6 +13952,7 @@ function cnuRenderTodo() {
     const b1 = document.getElementById('cnu-btn-nuevafact'); if (b1) b1.style.display = _esc ? '' : 'none';
     const b2 = document.getElementById('cnu-btn-nuevocliente'); if (b2) b2.style.display = _esc ? '' : 'none';
     const b3 = document.getElementById('cnu-btn-buscarpago'); if (b3) b3.style.display = _esc ? '' : 'none';   // v397
+    const b4 = document.getElementById('cnu-btn-siigo'); if (b4) b4.style.display = _esc ? '' : 'none';   // v399
   } catch(_) {}
   cnuRenderResumen(); cnuRenderLista(); cnuComMeses(); cnuRenderComisiones();
   try { cnuPagAnios(); cnuRenderPagos(); } catch(_){}
@@ -15000,6 +15019,246 @@ async function cbpRegistrar() {
     if (hechas.length) { closeModal('modal-cnu-bpago'); cnuCargar(true); }
   }
   _cbpGuardando = false; if (btn) btn.disabled = false;
+}
+// ── v399 (21-dic-2026) · 🧾 SIIGO EN CARTERA ─────────────────────────────────
+// Pedido de Andrea: «crear un botón en Cartera llamado Siigo y que haga la relación» — traer de Siigo las
+// facturas, decir cuáles faltan en Cartera, cruzarlas con la cotización y la remisión, y registrarlas con
+// su confirmación (lo que el 21-dic se hizo a mano con la 816 de QC y la 814 de SKF).
+// De dónde salen los datos: un robot (scripts/siigo_sync.py, cada 15 min) LEE Siigo y deja un resumen en
+// cartera_config, clave «siigo_facturas». Esta pantalla solo lee ese resumen: la clave de Siigo nunca llega
+// al navegador. Nada se escribe en Siigo.
+// Qué escribe esta pantalla, y solo al pulsar «Registrar»: (1) la fila nueva en cartera_facturas con los
+// valores de Siigo, con las mismas columnas que «➕ Nueva factura»; (2) si se deja marcado y la cotización
+// está Adjudicada sin factura, la pasa a Facturada con ese número. No corrige facturas que ya están en
+// Cartera: solo muestra la diferencia. Solo andrea y alberto (_cnuPuedeEscribir).
+let _csgFilas = [], _csgSnap = null, _csgGuardando = false;
+function _csgR2(n) { return Math.round((+n || 0) * 100) / 100; }
+function _csgDig(t) { return String(t == null ? '' : t).replace(/\D/g, ''); }
+// Lo que la persona escribe en las observaciones de la factura: «# OC LM2685 / # REMISIÓN 26493».
+function _csgLeerObs(obs) {
+  const txt = String(obs || ''), out = { oc: '', rems: [], cots: [] };
+  txt.split(/\r?\n/).forEach(function (ln) {
+    const l = ln.replace(/#/g, ' ').replace(/\s+/g, ' ').trim(); if (!l) return;
+    let m = l.match(/^REM\w*\s*[:.]?\s*(.*)$/i);
+    if (m) {
+      (m[1].match(/\d+(?:\s*-\s*\d+)*/g) || []).forEach(function (tok) {
+        tok.split('-').map(function (p) { return p.trim(); }).forEach(function (p) {
+          if (p.length >= 4) out.rems.push(p);                                         // 26482-26483 son dos remisiones
+          else if (p && out.rems.length) out.rems[out.rems.length - 1] += '-' + p;      // 26320-1 es una entrega de la 26320
+        });
+      });
+      return;
+    }
+    m = l.match(/^O\.?\s?C\.?\b\s*[:.]?\s*(.*)$/i);
+    if (m && !out.oc) out.oc = m[1].replace(/^O\.?\s?C\.?\s*[:.]?\s*/i, '').trim();
+  });
+  (txt.toUpperCase().match(/LM\s*-?\s*\d{3,5}(?:\s*-\s*\d{1,2})?/g) || []).forEach(function (c) { c = c.replace(/\s+/g, '').replace(/^LM-/, 'LM'); if (out.cots.indexOf(c) < 0) out.cots.push(c); });
+  return out;
+}
+// Función pura (sin pantalla ni red). Devuelve una fila por factura de Siigo, de la más nueva a la más vieja.
+//   estado: 'falta' (no está en Cartera y se puede registrar) · 'difiere' (está pero con otros valores) ·
+//           'cerrada' (no está y en Siigo tiene saldo 0) · 'ok' (está y coincide)
+//   nivel (solo en 'falta'): 'verde' todo cruza · 'amarillo' revisar · 'rojo' no se puede registrar
+function _csgCruzar(snap, cartera, clientes, rems, cots) {
+  const porNum = {}; (cartera || []).forEach(function (f) { const k = _csgDig(f.numero); if (k) (porNum[k] = porNum[k] || []).push(f); });
+  // Siigo trae el NIT sin dígito de verificación; Cartera casi siempre con él («901406814-0»).
+  const mismoNit = function (a, nit) { const d = _csgDig(a), n = _csgDig(nit); return n.length >= 5 && (d === n || (d.length === n.length + 1 && d.indexOf(n) === 0)); };
+  const usos = {}; (cartera || []).forEach(function (f) { if (f.cliente_id != null) usos[f.cliente_id] = (usos[f.cliente_id] || 0) + 1; });
+  // Si hay dos fichas con el mismo NIT (pasa: «RCH» y «R.C.H.»), se toma la que ya tiene facturas.
+  const cliDe = function (nit) { let mejor = null;
+    (clientes || []).forEach(function (c) { if (mismoNit(c.nit, nit) && (!mejor || (usos[c.id] || 0) > (usos[mejor.id] || 0))) mejor = c; });
+    return mejor; };
+  const remMap = {}; (rems || []).forEach(function (r) { const k = String(r.remision || '').trim(); (remMap[k] = remMap[k] || []).push(r); });
+  const cotMap = {}; (cots || []).forEach(function (c) { cotMap[String(c.id).toUpperCase()] = c; });
+  return ((snap && snap.facturas) || []).map(function (s) {
+    const o = _csgLeerObs(s.obs), fila = { s: s, obs: o, avisos: [], estado: '', nivel: '', car: null, cli: null, cotIds: [], cot: null, marcar: false, propuesta: null };
+    const cli = cliDe(s.nit); fila.cli = cli;
+    const enCar = porNum[String(s.n)] || [];
+    const cuadra = Math.abs(_csgR2(s.base + s.iva - s.rf) - s.tot) <= 1.5 && !Object.keys(s.otros || {}).length;
+    if (enCar.length) {
+      const c = enCar[0]; fila.car = c;
+      if (enCar.length > 1) fila.avisos.push('Está ' + enCar.length + ' veces en Cartera.');
+      if (cli && c.cliente_id != null && c.cliente_id !== cli.id && !mismoNit(c.nit, s.nit)) fila.avisos.push('Cliente distinto: en Cartera es ' + (c.cliente_nombre || '—') + ' y en Siigo el NIT ' + s.nit + ' (' + cli.nombre + ').');
+      if (c.estado === 'ANULADA') { if (s.bal > 0.5) fila.avisos.push('En Cartera está ANULADA y en Siigo sigue con saldo ' + _cnuFmt(s.bal) + '.'); }
+      else {
+        if (Math.abs((+c.monto_antes_iva || 0) - s.base) > 2) fila.avisos.push('Base: Cartera ' + _cnuFmt(c.monto_antes_iva) + ' · Siigo ' + _cnuFmt(s.base) + '.');
+        if (Math.abs((+c.monto_total || 0) - _csgR2(s.base + s.iva)) > 2) fila.avisos.push('Total con IVA: Cartera ' + _cnuFmt(c.monto_total) + ' · Siigo ' + _cnuFmt(s.base + s.iva) + '.');
+        const viva = c.estado !== 'PAGADA';
+        if (viva && Math.abs((+c.retefuente || 0) - s.rf) > 2) fila.avisos.push('Retefuente: Cartera ' + _cnuFmt(c.retefuente) + ' · Siigo ' + _cnuFmt(s.rf) + '.');
+        if (viva && String(c.fecha_facturacion || '').slice(0, 10) !== s.f) fila.avisos.push('Fecha: Cartera ' + (c.fecha_facturacion || '—') + ' · Siigo ' + s.f + '.');
+        if (viva && s.venc && String(c.fecha_vencimiento || '').slice(0, 10) !== s.venc) fila.avisos.push('Vence: Cartera ' + (c.fecha_vencimiento || '—') + ' · Siigo ' + s.venc + '.');
+        if (c.estado === 'PENDIENTE' && s.bal <= 0.5 && s.tot > 0) fila.avisos.push('En Siigo ya tiene saldo 0 (pagada o anulada) y en Cartera sigue PENDIENTE con saldo ' + _cnuFmt(c.saldo) + '.');
+      }
+      fila.estado = fila.avisos.length ? 'difiere' : 'ok';
+      return fila;
+    }
+    if (s.bal <= 0.5 && s.tot > 0) { fila.estado = 'cerrada'; fila.avisos.push('No está en Cartera y en Siigo tiene saldo 0: anulada con nota crédito o ya pagada. No se propone registrarla.'); return fila; }
+    // ── falta en Cartera: armar la propuesta ──
+    fila.estado = 'falta'; let nivel = 'verde';
+    const amarillo = function (t) { fila.avisos.push(t); if (nivel === 'verde') nivel = 'amarillo'; };
+    const ids = o.cots.slice();
+    o.rems.forEach(function (r) { (remMap[r] || []).forEach(function (x) { const c = String(x.cotizacion_id || '').toUpperCase().trim(); if (c && ids.indexOf(c) < 0) ids.push(c); }); });
+    fila.cotIds = ids;
+    if (!cli) { nivel = 'rojo'; fila.avisos.push('El NIT ' + s.nit + ' no está en los clientes de Cartera: créalo en «👥 Clientes» (con ese NIT) y vuelve a abrir Siigo.'); }
+    if (!cuadra) amarillo('La factura trae otros impuestos o descuentos' + (Object.keys(s.otros || {}).length ? ' (' + Object.keys(s.otros).join(', ') + ')' : '') + ': el saldo se toma del total a pagar de Siigo.');
+    if (s.dian && s.dian !== 'Accepted') amarillo('En Siigo la DIAN figura como «' + s.dian + '».');
+    if (!o.rems.length) amarillo('La factura no dice la remisión en las observaciones.');
+    else { const sin = o.rems.filter(function (r) { return !(remMap[r] || []).length; }); if (sin.length) amarillo('No encontré la remisión ' + sin.join(', ') + ' en la plataforma.'); }
+    if (!ids.length) amarillo('No pude identificar la cotización (ni por la remisión ni por las observaciones): se registra sin cotización.');
+    else if (ids.length > 1) amarillo('La factura cubre varias cotizaciones (' + ids.join(', ') + '): se anotan todas y ninguna se pasa a Facturada desde aquí.');
+    else {
+      const c = cotMap[ids[0]];
+      if (!c || c.deleted) amarillo('La cotización ' + ids[0] + ' no existe o está borrada.');
+      else {
+        fila.cot = c; const adj = (c.valor_adjudicado != null && +c.valor_adjudicado > 0) ? +c.valor_adjudicado : (+c.subtotal || 0);
+        const fac = String(c.factura || '').trim();
+        if (Math.abs(adj - s.base) > Math.max(2, s.base * 0.0005)) amarillo('El valor no coincide con la cotización ' + c.id + ': ' + (c.valor_adjudicado != null && +c.valor_adjudicado > 0 ? 'adjudicado ' : 'cotizado ') + _cnuFmt(adj) + ' · facturado ' + _cnuFmt(s.base) + ' (antes de IVA).');
+        if (fac && fac !== String(s.n)) amarillo('La cotización ' + c.id + ' ya tiene anotada la factura ' + fac + '.');
+        else if (c.estado === 'Facturada' && fac === String(s.n)) { /* ya está marcada con este número: solo falta la fila de Cartera */ }
+        else if (c.estado === 'Adjudicada' && !fac) fila.marcar = nivel === 'verde';
+        else amarillo('La cotización ' + c.id + ' está «' + (c.estado || '—') + '»: no se cambia desde aquí.');
+        fila.puedeMarcar = c.estado === 'Adjudicada' && !fac;
+      }
+    }
+    fila.nivel = nivel;
+    if (cli) {
+      const vend = (typeof _cnuVendCanon === 'function' ? _cnuVendCanon(cli.vendedor || '') : (cli.vendedor || '')) || (cli.vendedor || '');
+      const fj = (typeof _cnuComFijo === 'function') ? _cnuComFijo(vend) : null, pct = fj ? fj.total : (parseFloat(cli.pct_comision || 0) || 0);
+      const dias = s.venc ? Math.round((new Date(s.venc + 'T12:00:00') - new Date(s.f + 'T12:00:00')) / 86400000) : 0;
+      const p = { cliente_id: cli.id, cliente_nombre: cli.nombre, nit: cli.nit || '', numero: String(s.n), oc: o.oc, oc_num: o.oc,
+        cotizacion_id: ids.join(', '), fecha_facturacion: s.f, fecha_vencimiento: s.venc || s.f, dias_pago: dias > 0 ? dias : null,
+        monto_antes_iva: s.base, monto_total: _csgR2(s.base + s.iva), valor_recibido: 0, saldo: s.tot, estado: 'PENDIENTE', estado_financiero: 'SALDO POR PAGAR',
+        mes_facturacion: _CNU_MES_NOM[parseInt(s.f.slice(5, 7)) - 1] || '', comision: _csgR2(s.base * pct / 100), reteica: 'NO', vendedor: vend, remision_num: o.rems.join(', ') };
+      if (s.rf > 0) p.retefuente = s.rf;
+      fila.propuesta = p;
+    }
+    return fila;
+  }).sort(function (a, b) { return (b.s.n || 0) - (a.s.n || 0); });
+}
+function _csgHace(iso) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!(m >= 0)) return ''; if (m < 2) return 'hace un momento'; if (m < 90) return 'hace ' + m + ' min'; if (m < 2880) return 'hace ' + Math.round(m / 60) + ' h'; return 'hace ' + Math.round(m / 1440) + ' días';
+}
+async function csgAbrir() {
+  if (!_cnuPuedeEscribir()) { showToast('Tu usuario es de consulta en Cartera — las facturas las registran Andrea o Alberto.', 'error'); return; }
+  openModal('modal-cnu-siigo');
+  await csgCargar();
+}
+async function csgCargar() {
+  const cont = document.getElementById('csg-lista'), st = document.getElementById('csg-estado');
+  cont.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:12px 2px;">⏳ Leyendo Siigo y Cartera…</div>'; if (st) st.textContent = '';
+  try {
+    const cfg = await sbCartera('GET', 'cartera_config?clave=eq.siigo_facturas&select=valor');
+    const snap = (cfg && cfg[0] && cfg[0].valor && Array.isArray(cfg[0].valor.facturas)) ? cfg[0].valor : null;
+    if (!snap) { cont.innerHTML = '<div style="font-size:12px;color:#fbbf24;padding:12px 2px;line-height:1.6;">Todavía no hay una copia de Siigo. El robot la trae cada 15 minutos en horario de oficina; si en media hora sigue sin aparecer, avisa.</div>'; return; }
+    _csgSnap = snap;
+    snap.facturas = snap.facturas.filter(function (f) { return f && Number.isInteger(f.n) && f.n > 0; });   // el número va a la URL y a la pantalla: solo enteros
+    const nums = snap.facturas.map(function (f) { return f.n; });
+    let cartera = [];
+    for (let i = 0; i < nums.length; i += 150) cartera = cartera.concat((await sbCartera('GET', 'cartera_facturas?numero=in.(' + nums.slice(i, i + 150).join(',') + ')&select=id,numero,cliente_id,cliente_nombre,nit,estado,monto_antes_iva,monto_total,retefuente,saldo,valor_recibido,fecha_facturacion,fecha_vencimiento,cotizacion_id')) || []);
+    await cnuCargarClientes();
+    // Solo para las que faltan: remisiones y cotizaciones que nombra la factura
+    const enCar = {}; cartera.forEach(function (f) { enCar[_csgDig(f.numero)] = 1; });
+    const faltan = snap.facturas.filter(function (f) { return !enCar[String(f.n)] && !(f.bal <= 0.5 && f.tot > 0); });
+    const remNums = [], cotIds = [];
+    faltan.forEach(function (f) { const o = _csgLeerObs(f.obs); o.rems.forEach(function (r) { if (remNums.indexOf(r) < 0) remNums.push(r); }); o.cots.forEach(function (c) { if (cotIds.indexOf(c) < 0) cotIds.push(c); }); });
+    let rems = [];
+    if (remNums.length) rems = (await absFetchTodo('remisiones?remision=in.(' + remNums.map(function (r) { return '"' + r + '"'; }).join(',') + ')&select=remision,cotizacion_id,op_numero,cliente&order=id')) || [];
+    rems.forEach(function (r) { const c = String(r.cotizacion_id || '').toUpperCase().trim(); if (c && cotIds.indexOf(c) < 0) cotIds.push(c); });
+    let cots = [];
+    if (cotIds.length) cots = (await absFetch('cotizaciones?id=in.(' + cotIds.map(function (c) { return '"' + c + '"'; }).join(',') + ')&select=id,cliente,estado,factura,subtotal,valor_adjudicado,deleted&limit=1000')) || [];
+    _csgFilas = _csgCruzar(snap, cartera, _cnuClientes || [], rems, cots);
+    if (st) st.textContent = 'Siigo: ' + snap.facturas.length + ' facturas desde el ' + snap.desde + ' · copia de ' + _csgHace(snap.at);
+    _csgPintar();
+  } catch (e) { cont.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:12px 2px;">No se pudo leer: ' + _remiEsc(e && e.message || e) + '</div>'; }
+}
+function _csgPintar() {
+  const cont = document.getElementById('csg-lista');
+  const faltan = _csgFilas.filter(function (x) { return x.estado === 'falta'; }), dif = _csgFilas.filter(function (x) { return x.estado === 'difiere'; }),
+    cerr = _csgFilas.filter(function (x) { return x.estado === 'cerrada'; }), ok = _csgFilas.filter(function (x) { return x.estado === 'ok'; }).length;
+  const COL = { verde: '#34d399', amarillo: '#fbbf24', rojo: '#f87171' }, TXT = { verde: '🟢 Todo cruza', amarillo: '🟡 Revisar', rojo: '🔴 No se puede registrar' };
+  const caja = 'border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:10px 12px;margin-bottom:8px;';
+  const cab = function (x) { const s = x.s; return '<b style="font-size:13px;">#' + _remiEsc(s.n) + '</b> · ' + _remiEsc((x.cli && x.cli.nombre) || (x.car && x.car.cliente_nombre) || ('NIT ' + s.nit)) + ' · ' + _remiEsc(s.f) + ' · a pagar <b>' + _cnuFmt(s.tot) + '</b>'; };
+  const lista = function (av) { return av.length ? '<div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;line-height:1.55;">' + av.map(function (a) { return '• ' + _remiEsc(a); }).join('<br>') + '</div>' : ''; };
+  let h = '<div style="font-size:12px;margin-bottom:10px;line-height:1.6;"><b>' + faltan.length + '</b> por registrar en Cartera · <b>' + dif.length + '</b> con diferencias · <b>' + ok + '</b> iguales' + (cerr.length ? ' · ' + cerr.length + ' en Siigo con saldo 0 que no están en Cartera' : '') + '</div>';
+  if (faltan.length) h += '<div class="config-title" style="margin:6px 0 8px;">Faltan en Cartera</div>' + faltan.map(function (x) {
+    const i = _csgFilas.indexOf(x), s = x.s, p = x.propuesta;
+    return '<div style="' + caja + 'border-color:' + COL[x.nivel] + ';">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;font-weight:700;color:' + COL[x.nivel] + ';">' + TXT[x.nivel] + '</span><span style="font-size:12px;">' + cab(x) + '</span></div>' +
+      '<div style="font-size:12px;margin-top:5px;line-height:1.6;">Base ' + _cnuFmt(s.base) + ' · IVA ' + _cnuFmt(s.iva) + (s.rf > 0 ? ' · retefuente ' + _cnuFmt(s.rf) : ' · sin retefuente') + ' · vence ' + _remiEsc(s.venc || '—') +
+      '<br>O.C. ' + _remiEsc(x.obs.oc || '—') + ' · remisión ' + _remiEsc(x.obs.rems.join(', ') || '—') + ' · cotización ' + _remiEsc(x.cotIds.join(', ') || '—') + (p ? ' · comisión ' + _cnuFmt(p.comision) + ' (' + _remiEsc(p.vendedor || '—') + ')' : '') + '</div>' +
+      lista(x.avisos) +
+      (p ? '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">' +
+        (x.puedeMarcar ? '<label style="font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" id="csg-mk-' + i + '"' + (x.marcar ? ' checked' : '') + ' style="width:auto;"> Pasar la cotización ' + _remiEsc(x.cot.id) + ' a Facturada con la ' + _remiEsc(s.n) + '</label>' : '') +
+        '<span style="flex:1;"></span><button class="btn btn-primary" id="csg-btn-' + i + '" onclick="csgRegistrar(' + i + ')" style="width:auto;font-size:12px;padding:7px 14px;">💾 Registrar en Cartera</button></div>' : '') +
+      '</div>';
+  }).join('');
+  else h += '<div style="font-size:12px;color:#86efac;padding:6px 2px 12px;">✅ Todas las facturas de Siigo de este periodo que siguen con saldo ya están en Cartera.</div>';
+  if (dif.length) h += '<div class="config-title" style="margin:14px 0 8px;">Están en Cartera, pero no coinciden con Siigo</div><div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Aquí no se corrige nada: revísalas y, si toca, usa el ✏️ de la factura.</div>' +
+    dif.map(function (x) { return '<div style="' + caja + '"><span style="font-size:12px;">' + cab(x) + ' · en Cartera ' + _remiEsc(x.car.estado || '') + '</span>' + lista(x.avisos) + '</div>'; }).join('');
+  if (cerr.length) h += '<div class="config-title" style="margin:14px 0 8px;">En Siigo con saldo 0 y sin registrar en Cartera</div><div style="font-size:11.5px;color:var(--text-muted);line-height:1.6;">' +
+    cerr.map(function (x) { return '#' + _remiEsc(x.s.n) + ' (' + _remiEsc((x.cli && x.cli.nombre) || ('NIT ' + x.s.nit)) + ', ' + _remiEsc(x.s.f) + ', ' + _cnuFmt(x.s.tot) + ')'; }).join(' · ') + '.<br>Suelen ser anuladas con nota crédito. Si alguna sí debe estar, regístrala con «➕ Nueva factura».</div>';
+  cont.innerHTML = h;
+}
+async function csgRegistrar(i) {
+  if (!_cnuPuedeEscribir()) { showToast('Tu usuario es de consulta en Cartera.', 'error'); return; }
+  const x = _csgFilas[i]; if (!x || x.estado !== 'falta' || !x.propuesta || _csgGuardando) return;
+  const p = x.propuesta, mk = document.getElementById('csg-mk-' + i), marcar = !!(x.puedeMarcar && mk && mk.checked);
+  if (!confirm('¿Registrar en Cartera la factura #' + p.numero + ' de ' + p.cliente_nombre + '?\n\nBase ' + _cnuFmt(p.monto_antes_iva) + ' · total con IVA ' + _cnuFmt(p.monto_total) + (p.retefuente ? ' · retefuente ' + _cnuFmt(p.retefuente) : '') +
+    '\nSaldo por cobrar ' + _cnuFmt(p.saldo) + ' · vence ' + p.fecha_vencimiento + (marcar ? '\n\nY la cotización ' + x.cot.id + ' pasa a Facturada con la ' + p.numero + '.' : ''))) return;
+  const btn = document.getElementById('csg-btn-' + i); _csgGuardando = true; if (btn) btn.disabled = true;
+  let creada = false;
+  try {
+    // El número de factura es único en toda la Cartera (misma regla que «➕ Nueva factura»).
+    const dup = await sbCartera('GET', 'cartera_facturas?numero=eq.' + encodeURIComponent(p.numero) + '&select=id,cliente_nombre');
+    if (dup && dup.length) throw new Error('la #' + p.numero + ' ya está en Cartera (' + (dup[0].cliente_nombre || '—') + '); pulsa 🔄 para refrescar');
+    const r = await sbCartera('POST', 'cartera_facturas', [p]);
+    if (!r || r.length !== 1) throw new Error('Cartera no confirmó la factura');
+    creada = true;
+    let msg = '✅ Factura #' + _remiEsc(p.numero) + ' registrada en Cartera';
+    if (marcar) {
+      try {
+        const cab = (await absFetch('cotizaciones?id=eq.' + encodeURIComponent(x.cot.id) + '&select=id,estado,factura,extra&limit=1')) || [];
+        const c = cab[0];
+        if (!c || c.estado !== 'Adjudicada' || String(c.factura || '').trim()) throw new Error('la cotización ya no está Adjudicada sin factura');
+        const ex = Object.assign({}, c.extra || {}, { estado: 'Facturada', factura: p.numero, facturadaAt: p.fecha_facturacion, updatedAt: new Date().toISOString(), updatedBy: (currentUser && currentUser.email) || '' });
+        await absFetch('cotizaciones?id=eq.' + encodeURIComponent(c.id) + '&estado=eq.Adjudicada', { method: 'PATCH', headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ estado: 'Facturada', factura: p.numero, facturada_at: p.fecha_facturacion, extra: ex, updated_by: (currentUser && currentUser.email) || '' }) });
+        const ver = (await absFetch('cotizaciones?id=eq.' + encodeURIComponent(c.id) + '&select=estado,factura&limit=1')) || [];
+        if (!ver[0] || ver[0].estado !== 'Facturada' || String(ver[0].factura) !== p.numero) throw new Error('el cambio no quedó guardado');
+        msg += ' y cotización ' + _remiEsc(c.id) + ' Facturada';
+        // Igual que al facturar desde Cotizaciones: la O.C. ligada en Procesos queda con la etapa Facturación, y la copia local se pone al día.
+        try { if (typeof _cotizEscribirFacturaOC === 'function') _cotizEscribirFacturaOC(c.id, p.numero, p.fecha_facturacion); } catch (_) { }
+        try { if (typeof _cotizSyncDesdeSB === 'function') _cotizSyncDesdeSB(); } catch (_) { }
+      } catch (eC) { showToast('La factura #' + _remiEsc(p.numero) + ' SÍ quedó en Cartera, pero la cotización ' + _remiEsc(x.cot.id) + ' no se pudo pasar a Facturada (' + _remiEsc(eC && eC.message || eC) + '). Márcala desde Cotizaciones.', 'error', { durationMs: 15000 }); }
+    }
+    showToast(msg, 'success', { durationMs: 7000 });
+  } catch (e) { showToast('No se registró la factura: ' + _remiEsc(e && e.message || e), 'error', { durationMs: 12000 }); }
+  _csgGuardando = false; if (btn) btn.disabled = false;
+  if (creada) { try { _cplDatos = null; } catch (_) { } try { await csgCargar(); } catch (_) { } try { cnuCargar(true); } catch (_) { } }
+}
+// «🔄 Traer de Siigo ahora»: le pide al proxy que lance el robot ya (GitHub atrasa los programados) y espera la copia nueva.
+let _csgTrayendo = false;
+async function csgTraerAhora() {
+  if (!_cnuPuedeEscribir() || _csgTrayendo) return;
+  const btn = document.getElementById('csg-btn-traer'), st = document.getElementById('csg-estado'), antes = (_csgSnap && _csgSnap.at) || '';
+  _csgTrayendo = true; if (btn) btn.disabled = true;
+  try {
+    const proxy = (typeof _ghWriteProxyURL === 'function') ? _ghWriteProxyURL() : null;
+    if (!proxy) throw new Error('no hay proxy configurado en este equipo');
+    const r = await fetch(proxy, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: _proxySecret(), wf: { file: 'siigo-sync.yml' } }) });
+    let j = null; try { j = JSON.parse(await r.text()); } catch (_) { }
+    if (!j || !j.ok) throw new Error(j && /no permitido/i.test(j.error || '') ? 'el proxy todavía no tiene permiso para lanzar este robot; la copia igual se actualiza sola' : ((j && (j.error || j.body || ('estado ' + j.status))) || 'el proxy no respondió'));
+    let lista = false;
+    for (let i = 0; i < 18 && !lista; i++) {
+      if (st) st.textContent = '⏳ Trayendo de Siigo… (' + (i * 10) + ' s; suele tardar cerca de un minuto)';
+      await new Promise(function (ok) { setTimeout(ok, 10000); });
+      try { const c = await sbCartera('GET', 'cartera_config?clave=eq.siigo_facturas&select=valor->>at'); lista = !!(c && c[0] && c[0].at && c[0].at !== antes); } catch (_) { }
+    }
+    if (!lista) showToast('Siigo todavía no entrega la copia nueva. Pulsa otra vez en un par de minutos.', 'error', { durationMs: 9000 });
+    await csgCargar();
+  } catch (e) { showToast('No se pudo traer ahora: ' + _remiEsc(e && e.message || e), 'error', { durationMs: 12000 }); }
+  _csgTrayendo = false; if (btn) btn.disabled = false;
 }
 // ── Clientes (BD) ──
 async function cnuRenderClientes() {

@@ -56,6 +56,9 @@ summary = {}
 for t in TABLES:
     try:
         data = fetch(t)
+        # 21-dic-2026: la copia de Siigo (cartera_config/siigo_facturas) NO se respalda: se regenera sola y este repo es publico.
+        if t == "cartera_config":
+            data = [r for r in data if r.get("clave") != "siigo_facturas"]
         with open(f"backups/{t}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
         summary[t] = len(data)
