@@ -14421,6 +14421,11 @@ async function cnuNuevaFactura(prefill) {
   if (prefill.cotiz) document.getElementById('cnuf-cotiz').value = prefill.cotiz;
   if (prefill.oc) document.getElementById('cnuf-oc').value = prefill.oc;
   if (prefill.vendedor) _cnuVendSet('cnuf-vendedor', prefill.vendedor);
+  // v396: IVA de la cotización, solo si el formulario tiene esa opción (si no, queda 19 como siempre)
+  if (prefill.iva != null && prefill.iva !== '') {
+    try { const _si = document.getElementById('cnuf-iva'); const _vi = String(+prefill.iva);
+      if (_si && Array.prototype.some.call(_si.options || [], o => o.value === _vi)) _si.value = _vi; } catch (_) { }
+  }
   if (prefill.total) { document.getElementById('cnuf-total').value = prefill.total; cnuFactCalc(); }
   // El hint de la cotización y el aviso del cliente conviven: son dos cosas
   // distintas y antes el segundo se perdía.
@@ -15500,10 +15505,23 @@ async function _cnuFacturaDesdeCotiz(record) {
   } catch(_) { return; }           // sin nube no se interrumpe el guardado de la cotización
   let oc = '';
   try { const o = (getPOC() || []).find(x => x && x.cotizacionId === record.id); if (o) oc = String(o.num || o.id || ''); } catch(_) {}
+  // v396 — si la cotización tiene adjudicación registrada, la factura se propone por
+  // lo ADJUDICADO (sin IVA) más su IVA, no por el total cotizado. Sin adjudicación: como antes.
+  let _totProp = record.total || '', _ivaProp = null, _hintAdj = '';
+  try {
+    const _va = (record.valorAdjudicado != null && record.valorAdjudicado !== '') ? +record.valorAdjudicado : NaN;
+    // Solo si es coherente: lo adjudicado no puede pasar de lo cotizado (hay registros viejos que sí).
+    if (!isNaN(_va) && _va > 0 && _va <= _cotizBaseAdj(record) + 1) {
+      const _ivaC = (record.iva != null && record.iva !== '' && !isNaN(+record.iva) && +record.iva >= 0) ? +record.iva : 19;
+      _ivaProp = (_ivaC === 0 || _ivaC === 19) ? _ivaC : null;   // el formulario solo maneja 19 % o sin IVA
+      _totProp = Math.round(_va * (1 + _ivaC / 100) * 100) / 100;
+      _hintAdj = ' Valor propuesto = lo ADJUDICADO (' + _cnuFmt(_va) + ' antes de IVA), no el total cotizado.';
+    }
+  } catch (_) { _totProp = record.total || ''; _ivaProp = null; _hintAdj = ''; }
   cnuNuevaFactura({
     clienteNombre: record.cliente || '', numero: num, cotiz: record.id, oc,
-    total: record.total || '', vendedor: (record.vendedor || '').toUpperCase(),
-    hint: '🔗 Desde la cotización ' + record.id + ' — revisa el valor (ajústalo si es factura parcial) y guarda.'
+    total: _totProp, iva: _ivaProp, vendedor: (record.vendedor || '').toUpperCase(),
+    hint: '🔗 Desde la cotización ' + record.id + ' — revisa el valor (ajústalo si es factura parcial) y guarda.' + _hintAdj
   });
 }
 function cnuVerFacturasDeCotiz(cotizId) {
@@ -17443,6 +17461,18 @@ function _cotizBaseAdj(c){
 function _cotizValorReal(c){
   if(!c) return 0;
   return (c.valorAdjudicado!=null && !isNaN(+c.valorAdjudicado)) ? +c.valorAdjudicado : (+c.total||0);
+}
+// v396 — en la lista de cotizaciones: debajo del total, lo ADJUDICADO (sin IVA) cuando
+// la cotización está Adjudicada o Facturada y lo adjudicado es menos que lo cotizado.
+function _bdAdjLinea(c){
+  try{
+    if(!c || (c.estado!=='Adjudicada' && c.estado!=='Facturada')) return '';
+    const va=(c.valorAdjudicado!=null && c.valorAdjudicado!=='') ? +c.valorAdjudicado : NaN;
+    if(isNaN(va) || va<=0) return '';
+    const base=_cotizBaseAdj(c);
+    if(!(base>0) || va>=base-1) return '';
+    return '<div style="font-size:10px;color:#86efac;font-weight:600;white-space:nowrap" title="Valor adjudicado, antes de IVA">Adjudicado $'+Math.round(va).toLocaleString('es-CO')+' sin IVA</div>';
+  }catch(_){ return ''; }
 }
 // Mapa uid -> cantidad adjudicada, a partir de lo que quedó registrado en el modal.
 // Devuelve null si la cotización NO tiene adjudicación registrada (las viejas y las
@@ -22022,7 +22052,7 @@ function bdRender(filtro) {
       <td style="color:var(--text-muted)">${c.contacto||''}</td>
       <td style="color:var(--text-muted);font-size:11px">${c.realizadaPor||''}</td>
       <td style="text-align:center">${_h?'':_bdSemaforo(c)}</td>
-      <td style="color:var(--gold);font-weight:600">$${(c.total||0).toLocaleString('es-CO',{minimumFractionDigits:0})}</td>
+      <td style="color:var(--gold);font-weight:600">$${(c.total||0).toLocaleString('es-CO',{minimumFractionDigits:0})}${_bdAdjLinea(c)}</td>
       <td style="color:var(--text-muted)">${c.fechaVenc||''}</td>
       <td><span class="cotiz-estado-badge ${cls}">${c.estado}</span>${c.motivoRechazo?`<div style="font-size:9.5px;color:#f87171;margin-top:2px;">${String(c.motivoRechazo).replace(/</g,'&lt;')}</div>`:''}${sinCerrarInfo}${cadenaDoc}</td>
       <td onclick="event.stopPropagation()">${acciones}</td>
@@ -30111,7 +30141,9 @@ function remiCotizBuscar(){
     <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap">${c.fecha?_remiEsc(String(c.fecha).split('-').reverse().join('/')):''} · ${c._hist?'📚 LIBRO':(c.items.length+' ítem(s)')}${c.estado?(' · '+_remiEsc(c.estado)):''}</div>
   </div>`).join('')||'<div style="text-align:center;color:var(--text-muted);padding:22px;font-size:13px">Sin cotizaciones que coincidan</div>';
 }
+let _remiCotizSeq=0;   // v396: si se elige otra cotización mientras llega la respuesta, la vieja se descarta
 async function remiCotizElegir(id){
+  const _seq=++_remiCotizSeq;
   let c=remiCotizData().find(x=>String(x.id)===String(id));
   if(!c){
     // Histórica del LIBRO: traer cabecera (de caché) + ítems desde Supabase
@@ -30121,13 +30153,30 @@ async function remiCotizElegir(id){
       showToast('Cargando ítems de '+id+'…','info');
       const its=(await absFetch('cotizacion_items?cotizacion_id=eq.'+encodeURIComponent(id)+'&order=item.asc&limit=2000'))||[];
       c={ id:h.id, cliente:h.cliente, fecha:h.fecha, estado:h.estado,
-          items:its.map(it=>({ desc:it.descripcion||'', marca:it.marca||'', desvTec:it.desviacion_tecnica||'', qty:(it.qty==null?'':it.qty), _numCot:(it.item==null?'':String(it.item)) })) };
+          items:its.map(it=>({ uid:it.uid||'', altDe:it.alt_de||'', desc:it.descripcion||'', marca:it.marca||'', desvTec:it.desviacion_tecnica||'', qty:(it.qty==null?'':it.qty), _numCot:(it.item==null?'':String(it.item)) })) };
     }catch(e){ return showToast('Error al cargar ítems de '+id+': '+(e&&e.message||e),'error'); }
   }
+  // v396 — LO ADJUDICADO SE LEE DEL SERVIDOR, igual que al crear la OP. La copia de
+  // este equipo puede no traer la adjudicación (la registró otra persona, o la
+  // cotización salió del LIBRO) y entonces entraba TODO lo cotizado. Solo se toma
+  // la adjudicación; el resto de la cotización queda como estaba. Sin red: como antes.
+  try{
+    // Máximo 5 s: con red lenta no se queda esperando; sigue con la copia de este equipo.
+    const _srv=(typeof _opCotizDelServidor==='function')
+      ? await Promise.race([_opCotizDelServidor(id), new Promise(r=>setTimeout(()=>r(null),5000))]) : null;
+    if(_srv && Array.isArray(_srv.itemsAdjudicados) && _srv.itemsAdjudicados.length){
+      const _tLoc=Date.parse((c.updatedAt||c.fechaGuardado)||'')||0;
+      const _tSrv=Math.max(Date.parse(_srv.updatedAt||_srv.fechaGuardado||'')||0, Date.parse(_srv._sbUpdatedAt)||0);
+      const _locTiene=Array.isArray(c.itemsAdjudicados) && c.itemsAdjudicados.length;
+      if(!_locTiene || _tSrv>_tLoc)
+        c=Object.assign({}, c, { itemsAdjudicados:_srv.itemsAdjudicados, valorAdjudicado:(_srv.valorAdjudicado!=null?_srv.valorAdjudicado:c.valorAdjudicado) });
+    }
+  }catch(_){}
+  if(_seq!==_remiCotizSeq) return;   // ya eligieron otra
   // Si la adjudicación fue PARCIAL, el modal llega ya filtrado con lo adjudicado y
   // su cantidad. Sin adjudicación registrada, entra todo como siempre.
   const _map=_cotizAdjMapa(c);
-  const _parcial=_map && _cotizEsParcial(c);
+  let _parcial=_map && _cotizEsParcial(c);
   // v183 — N° de ítem TAL COMO SALE EN LA COTIZACIÓN (el mismo del PDF que vio el
   // cliente, incluidas las alternativas 3.1/3.2). Se calcula sobre la lista COMPLETA
   // y ANTES de filtrar lo adjudicado, para que en una adjudicación parcial el ítem 47
@@ -30137,7 +30186,10 @@ async function remiCotizElegir(id){
     _numCot: (it&&it._numCot!=null&&it._numCot!=='') ? String(it._numCot)
            : (_nums[i]!=null ? String(_nums[i]) : String(i+1))
   }));
-  const _items=_parcial ? _todos.filter(it=>_map[it.uid]!=null) : _todos;
+  let _items=_parcial ? _todos.filter(it=>_map[it.uid]!=null && (+_map[it.uid]||0)>0) : _todos;   // v396: adjudicado en 0 = no adjudicado
+  // v396: una adjudicación que no casa con NINGÚN ítem (registros viejos) no puede dejar el
+  // modal vacío: entra todo, como siempre, y no se anuncia como parcial.
+  if(_parcial && !_items.length){ _parcial=false; _items=_todos; }
   const _omitidos=_todos.length-_items.length;
   c=Object.assign({}, c, { items:_items });   // los índices del modal deben cuadrar
   remi_cotiz_sel=c;
