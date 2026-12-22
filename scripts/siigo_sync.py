@@ -127,4 +127,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except SystemExit as e:
+        # El motivo queda como anotación de la corrida (visible sin abrir el log). Los mensajes de este
+        # script solo llevan el código HTTP y la ruta, nunca datos ni claves.
+        if e.code not in (None, 0):
+            print('::error title=Copia de Siigo::%s' % str(e.code).replace('\n', ' ')[:200])
+        raise
