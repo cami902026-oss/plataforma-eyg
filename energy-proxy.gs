@@ -164,7 +164,8 @@ const SB_RPC = ['op_nuevo_numero', 'fe_nuevo_numero'];   // fe_: consecutivos FE
 // Lista blanca por nombre de archivo: nunca un comodin. Un proxy que dispara
 // cualquier workflow es un proxy que ejecuta codigo arbitrario en el repo.
 var GH_WORKFLOWS = ['aviso-op-pendiente.yml',
-                    'portal-aviso.yml'];   // 🔗 correos del portal de vinculación (22-oct-2026)
+                    'portal-aviso.yml',    // 🔗 correos del portal de vinculación (22-oct-2026)
+                    'siigo-sync.yml'];     // 🧾 copia de facturas de Siigo para Cartera (22-dic-2026; desplegado como versión 18)
 
 function _handleWorkflowDispatch(wf) {
   var nombre = String((wf && wf.file) || '');
