@@ -8054,6 +8054,60 @@
   "fecha_comprometida": "2026-09-26"
  },
  {
+  "id": 273,
+  "numero": "OP-2026-0281",
+  "cotizacion_id": "LM2690",
+  "oc_cliente": "LM2690",
+  "oc_archivo": null,
+  "cliente": "SERSOLCA",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 567000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-22T14:22:14.13537+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-22T14:23:08.225778+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-24"
+ },
+ {
   "id": 176,
   "numero": "OP-2026-0182",
   "cotizacion_id": "LM2385",
@@ -12822,6 +12876,60 @@
   "fecha_comprometida": "2026-12-16"
  },
  {
+  "id": 269,
+  "numero": "OP-2026-0277",
+  "cotizacion_id": "LM2582-1",
+  "oc_cliente": "ODC 5920",
+  "oc_archivo": null,
+  "cliente": "SAR ENERGY",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 2301609,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-18T18:31:28.380698+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-21T17:48:23.262588+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-21"
+ },
+ {
   "id": 250,
   "numero": "OP-2026-0258",
   "cotizacion_id": "LM2621-1",
@@ -12930,13 +13038,13 @@
   "fecha_comprometida": "2026-12-11"
  },
  {
-  "id": 269,
-  "numero": "OP-2026-0277",
-  "cotizacion_id": "LM2582-1",
-  "oc_cliente": "ODC 5920",
+  "id": 271,
+  "numero": "OP-2026-0279",
+  "cotizacion_id": "LM2516",
+  "oc_cliente": "ODC-6037",
   "oc_archivo": null,
   "cliente": "SAR ENERGY",
-  "estado": "borrador",
+  "estado": "pendiente_aprobacion",
   "aprobada_por": null,
   "aprobada_at": null,
   "devuelta_por": null,
@@ -12945,7 +13053,7 @@
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 3458929,
+  "valor_venta": 1719990,
   "costo_compras": null,
   "stages": [
    {
@@ -12972,16 +13080,16 @@
   "observaciones": "",
   "deleted": false,
   "created_by": "alexandra",
-  "created_at": "2026-12-18T18:31:28.380698+00:00",
+  "created_at": "2026-12-21T16:27:48.965845+00:00",
   "updated_by": "alexandra",
-  "updated_at": "2026-12-18T18:32:18.408474+00:00",
+  "updated_at": "2026-12-21T18:35:02.67318+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
   "enviada_por": null,
   "envio_medio": null,
   "envio_detalle": null,
-  "fecha_comprometida": "2026-12-21"
+  "fecha_comprometida": "2026-12-23"
  },
  {
   "id": 265,
@@ -13594,6 +13702,60 @@
   "envio_medio": "TRANSPORTADORA",
   "envio_detalle": "BUS",
   "fecha_comprometida": "2026-12-18"
+ },
+ {
+  "id": 272,
+  "numero": "OP-2026-0280",
+  "cotizacion_id": "LM2669",
+  "oc_cliente": "OC-19400",
+  "oc_archivo": null,
+  "cliente": "SKF OMIA",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 4956540,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-22T13:21:22.497979+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-22T13:24:33.296652+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-24"
  },
  {
   "id": 259,
