@@ -41,10 +41,20 @@ def _http(url, body=None, headers=None, method=None, intentos=3):
 
 
 def siigo_token():
-    u, k = os.environ.get('SIIGO_USERNAME', ''), os.environ.get('SIIGO_ACCESS_KEY', '')
+    u0, k0 = os.environ.get('SIIGO_USERNAME', ''), os.environ.get('SIIGO_ACCESS_KEY', '')
+    # Al pegar un secreto es fácil dejarle comillas, una coma o un salto de línea: se limpian.
+    u, k = u0.strip().strip('"\',').strip(), k0.strip().strip('"\',').strip()
+    # Solo la FORMA de lo recibido (nunca el contenido), para saber qué secreto quedó mal pegado.
+    print('Secretos: usuario de %d caracteres (%s arroba%s) · clave de %d caracteres (%s en =%s)' % (
+        len(u), 'con' if '@' in u else 'SIN', ', venía con comillas o espacios' if u != u0 else '',
+        len(k), 'termina' if k.endswith('=') else 'NO termina', ', venía con comillas o espacios' if k != k0 else ''))
     if not u or not k:
         raise SystemExit('Faltan los secretos SIIGO_USERNAME y SIIGO_ACCESS_KEY')
-    st, r = _http(API + '/auth', {'username': u, 'access_key': k}, {'Content-Type': 'application/json', 'Partner-Id': PARTNER})
+    try:
+        st, r = _http(API + '/auth', {'username': u, 'access_key': k}, {'Content-Type': 'application/json', 'Partner-Id': PARTNER})
+    except SystemExit as e:
+        raise SystemExit('%s · usuario de %d caracteres (%s arroba) · clave de %d caracteres (%s en =)' % (
+            e.code, len(u), 'con' if '@' in u else 'SIN', len(k), 'termina' if k.endswith('=') else 'NO termina'))
     if not r or not r.get('access_token'):
         raise SystemExit('Siigo no entregó token')
     return r['access_token']
