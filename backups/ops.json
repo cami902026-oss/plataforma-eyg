@@ -8054,60 +8054,6 @@
   "fecha_comprometida": "2026-09-26"
  },
  {
-  "id": 273,
-  "numero": "OP-2026-0281",
-  "cotizacion_id": "LM2690",
-  "oc_cliente": "LM2690",
-  "oc_archivo": null,
-  "cliente": "SERSOLCA",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 567000,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-22T14:22:14.13537+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-22T14:23:08.225778+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-24"
- },
- {
   "id": 176,
   "numero": "OP-2026-0182",
   "cotizacion_id": "LM2385",
@@ -10284,6 +10230,60 @@
   "envio_medio": "MOTO_EG",
   "envio_detalle": "YESID",
   "fecha_comprometida": "2026-11-21"
+ },
+ {
+  "id": 273,
+  "numero": "OP-2026-0281",
+  "cotizacion_id": "LM2690",
+  "oc_cliente": "LM2690",
+  "oc_archivo": null,
+  "cliente": "SERSOLCA",
+  "estado": "pendiente_aprobacion",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 567000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-22T14:22:14.13537+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-22T14:36:46.77841+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-24"
  },
  {
   "id": 205,
@@ -13090,6 +13090,60 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-23"
+ },
+ {
+  "id": 274,
+  "numero": "OP-2026-0282",
+  "cotizacion_id": "LM2688-1",
+  "oc_cliente": null,
+  "oc_archivo": null,
+  "cliente": "UT MAG",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 12153617,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": null,
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-23T13:59:24.37473+00:00",
+  "updated_by": "alexandra",
+  "updated_at": "2026-12-23T13:59:28.347175+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-25"
  },
  {
   "id": 265,

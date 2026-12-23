@@ -25990,5 +25990,69 @@
   "detalle": "CC-OP-2026-0281 · 2 líneas (0 de bodega)",
   "usuario": "alexandra",
   "at": "2026-12-22T14:23:13.961324+00:00"
+ },
+ {
+  "id": 3332,
+  "op_id": 273,
+  "evento": "a_compras",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-22T14:36:42.035535+00:00"
+ },
+ {
+  "id": 3333,
+  "op_id": 273,
+  "evento": "enviada_aprobacion",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-22T14:36:48.493497+00:00"
+ },
+ {
+  "id": 3334,
+  "op_id": 273,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-22T14:37:01.44741+00:00"
+ },
+ {
+  "id": 3335,
+  "op_id": 239,
+  "evento": "entrega_definitiva",
+  "detalle": "Remisión 26463-3 (23-dic) · reposición de 4 válvulas de bola 1 1/2\" x 300 (ítem 56) entregadas con la 26463-2 · queda como entrega DEFINITIVA; la 26463-2 pasa a parcial · por datos 22-dic, sin movimiento de inventario",
+  "usuario": "andrea",
+  "at": "2026-12-22T20:07:25.184625+00:00"
+ },
+ {
+  "id": 3336,
+  "op_id": 239,
+  "evento": "remision_editada",
+  "detalle": "Reposición 26463-3 en inventario · ficha OP-17120245-55: el cliente devuelve 4 válvulas de bola 1 1/2\" x 300 de la 26463-2, se devuelven a SEGEFER (O.C. 26134) y salen 4 de reposición con la 26463-3 al mismo costo · por datos 22-dic",
+  "usuario": "andrea",
+  "at": "2026-12-22T20:37:33.362354+00:00"
+ },
+ {
+  "id": 3337,
+  "op_id": 239,
+  "evento": "costo_corregido",
+  "detalle": "Costo real de la válvula de bola 1 1/2\" x 300 (SEGEFER, O.C. 26134) = $640.000: alineados ficha OP-17120245-55 y su kardex (eran $560.000), plan de compras ($560.000) e ítem de la OP ($800.000) · por datos 22-dic, a pedido de Andrea",
+  "usuario": "andrea",
+  "at": "2026-12-22T21:26:47.957043+00:00"
+ },
+ {
+  "id": 3338,
+  "op_id": 274,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2688-1 · 9 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-23T13:59:30.335283+00:00"
+ },
+ {
+  "id": 3339,
+  "op_id": 274,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0282 · 9 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-23T14:00:52.940852+00:00"
  }
 ]
