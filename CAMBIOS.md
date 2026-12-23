@@ -7,6 +7,20 @@ cambio que ya está en vivo: para verlo hay que recargar con **Ctrl + F5**.
 > repositorio. No se escribe a mano: si algo falta aquí, es que no se desplegó.
 
 
+## 23 de diciembre de 2026
+
+- v400: Cuadre en Cartera y en el vigilante - facturas de una misma cotizacion contra el valor de la orden  
+  <sub>`efc2aacdb`</sub>
+
+## 22 de diciembre de 2026
+
+- siigo_sync.py: limpia comillas/espacios de los secretos y reporta solo su forma  
+  <sub>`8995bfe8f`</sub>
+- siigo_sync.py: el motivo del fallo queda como anotación de la corrida (sin datos)  
+  <sub>`6aa406374`</sub>
+- energy-proxy.gs: siigo-sync.yml en la lista de workflows (desplegado como versión 18)  
+  <sub>`6819f45d3`</sub>
+
 ## 21 de diciembre de 2026
 
 - v399 — Cartera: botón 🧾 Siigo (facturas de Siigo que faltan o no coinciden, registro con confirmación) + robot siigo-sync (SW v399)  
