@@ -2422,6 +2422,7 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
             <button class="btn btn-secondary" id="cnu-tab-btn-radic" onclick="cnuTab('radic')" style="width:auto;font-size:13px;padding:9px 16px;display:none;" title="Facturas radicadas por cliente: fecha de radicado y de vencimiento">📄 Facturas radicadas</button>
             <button class="btn btn-secondary" id="cnu-tab-btn-cext" onclick="cnuTab('cext')" style="width:auto;font-size:13px;padding:9px 16px;display:none;" title="Comisiones a terceros por cliente (solo Andrea y Alberto)">🤝 Comisiones externas</button>
             <span style="flex:1;"></span>
+            <button class="btn btn-secondary" id="cnu-btn-cuadre" onclick="ccdAbrir()" style="width:auto;font-size:13px;padding:9px 16px;" title="Facturas de una misma cotización contra el valor de su orden: avisa si falta por facturar o si se facturó de más">⚖️ Cuadre</button>
             <button class="btn btn-secondary" id="cnu-btn-siigo" onclick="csgAbrir()" style="width:auto;font-size:13px;padding:9px 16px;" title="Facturas de Siigo que faltan en Cartera o que no coinciden">🧾 Siigo</button>
             <button class="btn btn-primary" id="cnu-btn-buscarpago" onclick="cbpAbrir()" style="width:auto;font-size:13px;padding:9px 16px;" title="Escribe el valor que entró al banco y te digo de qué factura puede ser">🔎 Buscar pago</button>
             <button class="btn btn-primary" id="cnu-btn-nuevafact" onclick="cnuNuevaFactura()" style="width:auto;font-size:13px;padding:9px 16px;">➕ Nueva factura</button>
@@ -5393,6 +5394,23 @@ html:not(.tema-claro) #tema-btn { color:#fbd38d; }
       </div>
       <div id="csg-lista"></div>
       <div style="font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.55;">Aquí solo se lee Siigo: nada se cambia allá. En Cartera solo se guarda lo que registres con el botón de cada factura.</div>
+    </div>
+  </div>
+</div>
+<!-- v400 (23-dic-2026): ⚖️ Cuadre en Cartera — facturas de una misma cotización contra el valor de su orden. Solo lectura. -->
+<div class="modal-overlay" id="modal-cnu-cuadre">
+  <div class="modal" style="width:96vw;max-width:860px;max-height:94vh;">
+    <div class="modal-header">
+      <div class="modal-title">⚖️ Cuadre: lo facturado contra el valor de la orden</div>
+      <button class="close-btn" onclick="closeModal('modal-cnu-cuadre')">✕</button>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+        <div id="ccd-estado" style="font-size:11.5px;color:var(--text-muted);flex:1;min-width:200px;"></div>
+        <button class="btn btn-secondary" onclick="ccdCargar()" style="width:auto;font-size:12px;padding:7px 12px;">🔄 Volver a revisar</button>
+      </div>
+      <div id="ccd-lista"></div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.55;">Las facturas de una misma cotización deben sumar el valor de su OP (si no tiene OP, lo adjudicado en la cotización). Todo va antes de IVA. Aquí solo se lee: nada se corrige desde esta ventana.</div>
     </div>
   </div>
 </div>
@@ -13953,6 +13971,7 @@ function cnuRenderTodo() {
     const b2 = document.getElementById('cnu-btn-nuevocliente'); if (b2) b2.style.display = _esc ? '' : 'none';
     const b3 = document.getElementById('cnu-btn-buscarpago'); if (b3) b3.style.display = _esc ? '' : 'none';   // v397
     const b4 = document.getElementById('cnu-btn-siigo'); if (b4) b4.style.display = _esc ? '' : 'none';   // v399
+    const b5 = document.getElementById('cnu-btn-cuadre'); if (b5) b5.style.display = _esc ? '' : 'none';   // v400
   } catch(_) {}
   cnuRenderResumen(); cnuRenderLista(); cnuComMeses(); cnuRenderComisiones();
   try { cnuPagAnios(); cnuRenderPagos(); } catch(_){}
@@ -15020,6 +15039,133 @@ async function cbpRegistrar() {
   }
   _cbpGuardando = false; if (btn) btn.disabled = false;
 }
+// ── v400 (23-dic-2026) · ⚖️ CUADRE EN CARTERA ────────────────────────────────
+// Pedido de Andrea: la O.C. 13553 de HIDROCASANARE salió en dos facturas (760 y 782) y la 782 quedó sin
+// cotización; «ambas deben sumar el valor de lo adjudicado, eso es lo que quiero que el programa revise».
+// Regla (la misma del vigilante de las 7 a. m., scripts/vigilante.py → cuadre_facturas): las facturas de una
+// misma cotización deben sumar el valor de su(s) OP; si no tiene OP, el adjudicado de la cotización. Una
+// factura sin cotización se une a otra del mismo cliente con la misma O.C. Avisa siempre que haya diferencia.
+// Solo LEE: aquí no se corrige nada.
+const CCD_DESDE = 655;        // primer número de la resolución DIAN vigente (igual que FACT_DESDE del vigilante)
+const CCD_TOLERANCIA = 1000;  // pesos: el redondeo no se avisa
+let _ccdRes = null;
+function _ccdNums(t) {
+  const out = [];
+  String(t == null ? '' : t).split(/[,;\/]+/).forEach(function (p) { const m = p.match(/\d{3,}/g); if (m) out.push(m[m.length - 1].replace(/^0+/, '') || '0'); });
+  return out;
+}
+function _ccdOc(t) {
+  // todos sus dígitos sin ceros a la izquierda: «5665» = «ODC-00005665»; «0092/2026» no se queda solo con el año
+  const s = String(t == null ? '' : t).replace(/\D/g, '').replace(/^0+/, '');
+  return s.length >= 3 ? s : '';
+}
+function _ccdCruzar(cartera, ops, cots) {
+  const fila = {};
+  (cartera || []).forEach(function (f) {
+    const ns = _ccdNums(f.numero);
+    if (ns.length !== 1 || parseInt(ns[0], 10) < CCD_DESDE || /ANUL/i.test(String(f.estado || ''))) return;
+    if (!fila[ns[0]]) fila[ns[0]] = f;
+  });
+  const cotPorId = {}; (cots || []).forEach(function (c) { cotPorId[c.id] = c; });
+  const vivas = (ops || []).filter(function (o) { return (o.estado || '') !== 'anulada' && !o.deleted; });
+  // una cotización escrita con un código que no existe (la 736 decía «2153-5» sin LM) cuenta como sin cotización
+  const existe = {}; Object.keys(cotPorId).forEach(function (c) { existe[c] = 1; }); vivas.forEach(function (o) { if (o.cotizacion_id) existe[o.cotizacion_id] = 1; });
+  const porOc = {};
+  Object.keys(fila).forEach(function (n) {
+    const f = fila[n], oc = _ccdOc(f.oc), cid = String(f.cotizacion_id || '').trim();
+    if (oc && existe[cid]) { const k = f.cliente_id + '|' + oc; (porOc[k] = porOc[k] || {})[cid] = 1; }
+  });
+  const cotsDe = {}, heredada = {}, sinCot = [];
+  Object.keys(fila).forEach(function (n) {
+    const f = fila[n], cid = String(f.cotizacion_id || '').trim();
+    if (existe[cid]) { cotsDe[n] = [cid]; return; }
+    const oc = _ccdOc(f.oc), her = oc ? Object.keys(porOc[f.cliente_id + '|' + oc] || {}).sort() : [];
+    if (her.length === 1) { cotsDe[n] = her; heredada[n] = oc; }   // con una O.C. marco (varias cotizaciones) solo se avisa
+    sinCot.push({ n: n, f: f, parece: her, mal: cid });
+  });
+  // cotizaciones y OP que ya traían una factura anterior a la 655: no se revisan (esa factura no entra en la suma)
+  const viejas = {};
+  const esVieja = function (t) { return _ccdNums(t).some(function (n) { return parseInt(n, 10) < CCD_DESDE; }); };
+  (cartera || []).forEach(function (f) { const cid = String(f.cotizacion_id || '').trim(), ns = _ccdNums(f.numero); if (cid && ns.length && parseInt(ns[0], 10) < CCD_DESDE && !/ANUL/i.test(String(f.estado || ''))) viejas['C|' + cid] = 1; });
+  (cots || []).forEach(function (c) { if (esVieja(c.factura)) viejas['C|' + c.id] = 1; });
+  vivas.forEach(function (o) { if (esVieja(o.factura)) viejas[o.cotizacion_id ? 'C|' + o.cotizacion_id : 'O|' + o.numero] = 1; });
+  const padre = {};
+  const raiz = function (x) { if (!(x in padre)) padre[x] = x; while (padre[x] !== x) { padre[x] = padre[padre[x]]; x = padre[x]; } return x; };
+  const unir = function (a, b) { padre[raiz(a)] = raiz(b); };
+  Object.keys(cotsDe).forEach(function (n) { cotsDe[n].forEach(function (c) { unir('F|' + n, 'C|' + c); }); });
+  (cots || []).forEach(function (c) { _ccdNums(c.factura).forEach(function (n) { if (fila[n]) unir('F|' + n, 'C|' + c.id); }); });
+  const opsDe = {};
+  vivas.forEach(function (o) {
+    const nodo = o.cotizacion_id ? 'C|' + o.cotizacion_id : 'O|' + o.numero;
+    (opsDe[nodo] = opsDe[nodo] || []).push(o);
+    _ccdNums(o.factura).forEach(function (n) { if (fila[n]) unir('F|' + n, nodo); });
+  });
+  const grupos = {};
+  Object.keys(padre).forEach(function (x) { const r = raiz(x); (grupos[r] = grupos[r] || []).push(x); });
+  const dif = [];
+  Object.keys(grupos).forEach(function (r) {
+    const ms = grupos[r];
+    const facts = ms.filter(function (x) { return x.charAt(0) === 'F'; }).map(function (x) { return x.slice(2); }).sort(function (a, b) { return a - b; });
+    const nodos = ms.filter(function (x) { return x.charAt(0) !== 'F'; }).sort();
+    if (!facts.length || !nodos.length) return;
+    if (ms.some(function (x) { return viejas[x]; })) return;
+    let esperado = 0, soloOps = 0, sinValor = false; const partes = [];
+    nodos.forEach(function (nodo) {
+      const id = nodo.slice(2), os = opsDe[nodo] || [];
+      let v;
+      if (os.length) { v = os.reduce(function (a, o) { return a + (+o.valor_venta || 0); }, 0); soloOps += v; partes.push({ id: id, de: os.map(function (o) { return o.numero; }).filter(function (x) { return x !== id; }).join(', '), v: v }); }
+      else { v = +((cotPorId[id] || {}).valor_adjudicado) || 0; partes.push({ id: id, de: 'sin OP, adjudicado', v: v }); }
+      if (!(v > 0)) sinValor = true;
+      esperado += v;
+    });
+    if (sinValor) return;
+    const facturado = facts.reduce(function (a, n) { return a + (+fila[n].monto_antes_iva || 0); }, 0), d = facturado - esperado;
+    if (Math.abs(d) <= CCD_TOLERANCIA) return;
+    if (soloOps > 0 && Math.abs(facturado - soloOps) <= CCD_TOLERANCIA) return;   // una OP que trae adentro otra cotización sin OP propia
+    dif.push({ facts: facts.map(function (n) { return { n: n, v: +fila[n].monto_antes_iva || 0, fecha: fila[n].fecha_facturacion, oc: heredada[n] || '' }; }),
+      cliente: fila[facts[0]].cliente_nombre, partes: partes, facturado: facturado, esperado: esperado, dif: d });
+  });
+  dif.sort(function (a, b) { return b.facts[b.facts.length - 1].n - a.facts[a.facts.length - 1].n; });
+  sinCot.sort(function (a, b) { return b.n - a.n; });
+  return { dif: dif, sinCot: sinCot, revisadas: Object.keys(fila).length };
+}
+async function ccdAbrir() {
+  if (!_cnuPuedeEscribir()) { showToast('Tu usuario es de consulta en Cartera.', 'error'); return; }
+  openModal('modal-cnu-cuadre');
+  await ccdCargar();
+}
+async function ccdCargar() {
+  const cont = document.getElementById('ccd-lista'), st = document.getElementById('ccd-estado');
+  cont.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:12px 2px;">⏳ Cruzando Cartera con las órdenes…</div>'; if (st) st.textContent = '';
+  try {
+    const cartera = (await sbCartera('GET', 'cartera_facturas?select=id,numero,cliente_id,cliente_nombre,oc,fecha_facturacion,monto_antes_iva,cotizacion_id,estado&order=id&limit=10000')) || [];
+    const ops = (await absFetchTodo('ops?select=id,numero,cotizacion_id,estado,valor_venta,factura,deleted&order=id')) || [];
+    let cots = (await absFetchTodo('cotizaciones?select=id,factura,valor_adjudicado&factura=not.is.null&deleted=eq.false&order=id')) || [];
+    const tengo = {}; cots.forEach(function (c) { tengo[c.id] = 1; });
+    const faltan = []; cartera.forEach(function (f) { const c = String(f.cotizacion_id || '').trim(); if (c && !tengo[c] && faltan.indexOf(c) < 0 && /^[A-Za-z0-9._-]+$/.test(c)) faltan.push(c); });
+    for (let i = 0; i < faltan.length; i += 80) cots = cots.concat((await absFetch('cotizaciones?select=id,factura,valor_adjudicado&id=in.(' + faltan.slice(i, i + 80).map(function (c) { return '"' + c + '"'; }).join(',') + ')&limit=1000')) || []);
+    _ccdRes = _ccdCruzar(cartera, ops, cots);
+    if (st) st.textContent = _ccdRes.revisadas + ' facturas revisadas (desde la ' + CCD_DESDE + ', sin anuladas)';
+    _ccdPintar();
+  } catch (e) { cont.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:12px 2px;">No se pudo leer: ' + _remiEsc(e && e.message || e) + '</div>'; }
+}
+function _ccdPintar() {
+  const cont = document.getElementById('ccd-lista'), R = _ccdRes; if (!cont || !R) return;
+  const caja = 'border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:10px 12px;margin-bottom:8px;';
+  let h = '<div style="font-size:12px;margin-bottom:10px;line-height:1.6;"><b>' + R.dif.length + '</b> órdenes donde lo facturado no cuadra · <b>' + R.sinCot.length + '</b> facturas sin cotización anotada</div>';
+  if (R.dif.length) h += '<div class="config-title" style="margin:6px 0 8px;">Lo facturado no cuadra con el valor de la orden</div>' + R.dif.map(function (x) {
+    const mas = x.dif > 0, col = mas ? '#f87171' : '#fbbf24';
+    return '<div style="' + caja + 'border-color:' + col + ';">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;font-weight:700;color:' + col + ';">' + (mas ? '🔴 Se facturó de más ' : '🟡 Falta por facturar ') + _cnuFmt(Math.abs(x.dif)) + '</span><span style="font-size:12px;"><b>' + _remiEsc(x.cliente || '') + '</b></span></div>' +
+      '<div style="font-size:12px;margin-top:5px;line-height:1.6;">Facturas: ' + x.facts.map(function (f) { return '<b>#' + _remiEsc(f.n) + '</b> ' + _cnuFmt(f.v) + (f.oc ? ' <span style="color:var(--text-muted);">(sin cotización; unida por la O.C. ' + _remiEsc(f.oc) + ')</span>' : ''); }).join(' + ') + (x.facts.length > 1 ? ' = <b>' + _cnuFmt(x.facturado) + '</b>' : '') + ' antes de IVA' +
+      '<br>Valor de la orden: ' + x.partes.map(function (p) { return '<b>' + _remiEsc(p.id) + '</b>' + (p.de ? ' (' + _remiEsc(p.de) + ')' : '') + ' ' + _cnuFmt(p.v); }).join(' + ') + (x.partes.length > 1 ? ' = <b>' + _cnuFmt(x.esperado) + '</b>' : '') + '</div></div>';
+  }).join('');
+  else h += '<div style="font-size:12px;color:#86efac;padding:6px 2px 12px;">✅ Todo lo facturado cuadra con el valor de sus órdenes.</div>';
+  if (R.sinCot.length) h += '<div class="config-title" style="margin:14px 0 8px;">Facturas sin cotización anotada</div><div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Sin la cotización no se puede revisar si cuadran. Anótasela con el ✏️ de la factura.</div>' +
+    R.sinCot.map(function (x) { const f = x.f; return '<div style="' + caja + '"><span style="font-size:12px;"><b>#' + _remiEsc(x.n) + '</b> · ' + _remiEsc(f.cliente_nombre || '') + ' · ' + _remiEsc(f.fecha_facturacion || '') + ' · ' + _cnuFmt(f.monto_antes_iva) + ' · O.C. ' + _remiEsc(f.oc || '—') + (x.mal ? ' · <span style="color:#f87171;">dice cotización «' + _remiEsc(x.mal) + '», que no existe</span>' : '') + (x.parece.length ? ' · <span style="color:#fbbf24;">por la O.C. parece de ' + _remiEsc(x.parece.join(', ')) + '</span>' : '') + '</span></div>'; }).join('');
+  cont.innerHTML = h;
+}
+
 // ── v399 (21-dic-2026) · 🧾 SIIGO EN CARTERA ─────────────────────────────────
 // Pedido de Andrea: «crear un botón en Cartera llamado Siigo y que haga la relación» — traer de Siigo las
 // facturas, decir cuáles faltan en Cartera, cruzarlas con la cotización y la remisión, y registrarlas con

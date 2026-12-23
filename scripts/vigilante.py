@@ -80,7 +80,7 @@ def corto(t, n=70):
 # Cada hallazgo: (clave estable, título de la regla, texto, qué hacer)
 
 def revisar():
-    ops = todo('ops?select=id,numero,cotizacion_id,cliente,estado,valor_venta,created_at,factura&order=id')
+    ops = todo('ops?select=id,numero,cotizacion_id,cliente,estado,valor_venta,created_at,factura,deleted&order=id')
     vivas = {o['id']: o for o in ops if (o.get('estado') or '') not in OP_CERRADAS}
     items = todo('op_items?select=id,op_id,item,descripcion,cantidad,v_unit,v_total,origen,'
                  'producto_codigo,estado,despachada,costo_unit&order=id')
@@ -218,7 +218,7 @@ def _nums_factura(texto):
 def revisar_facturas(ops):
     H = []
     try:
-        cartera = todo('cartera_facturas?select=id,numero,cliente_nombre,fecha_facturacion,monto_antes_iva,cotizacion_id,estado&order=id')
+        cartera = todo('cartera_facturas?select=id,numero,cliente_id,cliente_nombre,oc,fecha_facturacion,monto_antes_iva,cotizacion_id,estado&order=id')
         cots = todo('cotizaciones?select=id,cliente,estado,factura,valor_adjudicado&factura=not.is.null&deleted=eq.false&order=id')
     except Exception as e:                      # Cartera no legible → no se inventa nada
         print('facturas: no se pudo leer', e)
@@ -278,13 +278,15 @@ def revisar_facturas(ops):
 
     # 12) Factura en Cartera cuya cotización no quedó «Facturada» (o quedó con otro número)
     cot_por_id = {c['id']: c for c in cots}
+    cots_completas = True
     try:
         ids = sorted({str(f.get('cotizacion_id') or '').strip() for f in cartera
                       if str(f.get('cotizacion_id') or '').strip() and str(f.get('cotizacion_id') or '').strip() not in cot_por_id})
         for i in range(0, len(ids), 80):
-            for c in sb('cotizaciones?select=id,cliente,estado,factura&id=in.(%s)' % ','.join(urllib.parse.quote(x, safe='') for x in ids[i:i + 80])):
+            for c in sb('cotizaciones?select=id,cliente,estado,factura,valor_adjudicado&id=in.(%s)' % ','.join(urllib.parse.quote(x, safe='') for x in ids[i:i + 80])):
                 cot_por_id[c['id']] = c
     except Exception as e:
+        cots_completas = False
         print('facturas: cotizaciones de Cartera no leídas', e)
     for f in cartera:
         cid = str(f.get('cotizacion_id') or '').strip()
@@ -304,6 +306,164 @@ def revisar_facturas(ops):
                       'Factura %s (%s) → %s está «%s»%s' % (nums[0], corto(f.get('cliente_nombre'), 28), cid, c.get('estado'),
                                                             (' con factura %s' % c.get('factura')) if c.get('factura') else ' sin número de factura'),
                       'Marcar la cotización Facturada con ese número (y cerrar la OP si ya tiene certificados).'))
+    try:
+        if cots_completas:                      # sin todas las cotizaciones diría «no existe» de una que sí existe
+            H.extend(cuadre_facturas(cartera, ops, cot_por_id))     # si falla, las reglas de arriba siguen saliendo
+        else:
+            print('facturas: cuadre no revisado (faltó leer cotizaciones)')
+    except Exception as e:
+        print('facturas: cuadre no revisado', e)
+    return H
+
+
+# ─── Cuadre facturas vs. valor de la orden (pedido 23-dic-2026) ──────────────
+# Por qué: la O.C. 13553 de HIDROCASANARE se facturó en dos (760 y 782) y la 782
+# quedó en Cartera sin cotización; nadie veía si las dos sumaban lo adjudicado.
+# Regla: las facturas de una misma cotización deben sumar el valor de su(s) OP
+# (si no tiene OP, el adjudicado de la cotización). Avisa siempre que haya
+# diferencia, sobre o falte. Solo LEE.
+CUADRE_TOLERANCIA = 1000      # pesos: diferencias de redondeo no se avisan
+
+
+def _oc_norm(texto):
+    """Todos sus dígitos, sin ceros a la izquierda: 'OC 13553' → '13553' · '5665' y 'ODC-00005665' → '5665'
+    · '0092/2026' → '922026' (no solo el año: INDUMEC numera así y se confundirían sus órdenes) · 'verbal' → ''."""
+    import re
+    t = re.sub(r'\D', '', str(texto or '')).lstrip('0')
+    return t if len(t) >= 3 else ''
+
+
+def cuadre_facturas(cartera, ops, cot_por_id):
+    H = []
+    fila = {}                                   # número → fila de Cartera (no anulada, de la resolución vigente)
+    for f in cartera:
+        nums = _nums_factura(f.get('numero'))
+        if len(nums) != 1 or int(nums[0]) < FACT_DESDE or 'ANUL' in str(f.get('estado') or '').upper():
+            continue
+        if nums[0] in fila:                     # repetida: ya la avisa la regla 9, aquí no se suma dos veces
+            continue
+        fila[nums[0]] = f
+
+    ops_vivas = [o for o in ops if (o.get('estado') or '') != 'anulada' and not o.get('deleted')]
+    # Cotización de cada factura: la anotada; si falta —o está escrita con un código que no existe, como la
+    # 736 que decía «2153-5» sin LM—, la de otra factura del mismo cliente y la misma O.C.
+    existe = set(cot_por_id) | {o['cotizacion_id'] for o in ops_vivas if o.get('cotizacion_id')}
+    por_oc = {}
+    for n, f in fila.items():
+        oc, cid = _oc_norm(f.get('oc')), str(f.get('cotizacion_id') or '').strip()
+        if oc and cid in existe:
+            por_oc.setdefault((f.get('cliente_id'), oc), set()).add(cid)
+    cots_de, heredada = {}, {}
+    for n, f in fila.items():
+        cid = str(f.get('cotizacion_id') or '').strip()
+        if cid in existe:
+            cots_de[n] = {cid}
+            continue
+        oc = _oc_norm(f.get('oc'))
+        her = por_oc.get((f.get('cliente_id'), oc), set()) if oc else set()
+        if len(her) == 1:                       # con una O.C. marco (varias cotizaciones) no se adivina cuál: solo se avisa
+            cots_de[n], heredada[n] = set(her), oc
+        H.append(('factsincot|%s|%s' % (n, cid), 'Factura en Cartera sin cotización anotada',
+                  'Factura %s (%s, %s, %s, O.C. «%s»): %s%s'
+                  % (n, corto(f.get('cliente_nombre'), 28), str(f.get('fecha_facturacion') or '')[:10],
+                     money(f.get('monto_antes_iva')), f.get('oc') or '—',
+                     ('dice cotización «%s», que no existe' % cid) if cid else 'no dice de qué cotización es',
+                     (' · por la O.C. parece de %s' % ', '.join(sorted(her))) if her else ''),
+                  'Anotarle la cotización en Cartera: sin eso no se puede revisar si lo facturado cuadra con lo adjudicado.'))
+
+    # Cotizaciones y OP que ya traían una factura de la resolución anterior (antes de la 655): no se revisan,
+    # porque esa factura no entra en la suma y daría un faltante que no es (caso LM2127: 654 + 675).
+    viejas = set()
+    for f in cartera:
+        nums, cid = _nums_factura(f.get('numero')), str(f.get('cotizacion_id') or '').strip()
+        if cid and nums and int(nums[0]) < FACT_DESDE and 'ANUL' not in str(f.get('estado') or '').upper():
+            viejas.add(('C', cid))
+    for c in cot_por_id.values():
+        if any(int(n) < FACT_DESDE for n in _nums_factura(c.get('factura'))):
+            viejas.add(('C', c['id']))
+    for o in ops_vivas:
+        if any(int(n) < FACT_DESDE for n in _nums_factura(o.get('factura'))):
+            viejas.add(('C', o['cotizacion_id']) if o.get('cotizacion_id') else ('O', o['numero']))
+
+    # Grupos: facturas y cotizaciones unidas por Cartera, por la factura anotada en la cotización y por la de la OP.
+    padre = {}
+
+    def raiz(x):
+        padre.setdefault(x, x)
+        while padre[x] != x:
+            padre[x] = padre[padre[x]]
+            x = padre[x]
+        return x
+
+    def unir(a, b):
+        padre[raiz(a)] = raiz(b)
+
+    for n, cs in cots_de.items():
+        for c in cs:
+            unir(('F', n), ('C', c))
+    for c in cot_por_id.values():
+        for n in _nums_factura(c.get('factura')):
+            if n in fila:
+                unir(('F', n), ('C', c['id']))
+    for o in ops_vivas:
+        nodo = ('C', o['cotizacion_id']) if o.get('cotizacion_id') else ('O', o['numero'])
+        for n in _nums_factura(o.get('factura')):
+            if n in fila:
+                unir(('F', n), nodo)
+    grupos = {}
+    for x in list(padre):
+        grupos.setdefault(raiz(x), []).append(x)
+
+    ops_de = {}
+    for o in ops_vivas:
+        ops_de.setdefault(o.get('cotizacion_id') or ('O', o['numero']), []).append(o)
+    # de la factura más reciente a la más vieja: lo de hoy primero
+    for miembros in sorted(grupos.values(), key=lambda ms: -max([int(x[1]) for x in ms if x[0] == 'F'] or [0])):
+        facts = sorted((x[1] for x in miembros if x[0] == 'F'), key=int)
+        cids = sorted(x[1] for x in miembros if x[0] == 'C')
+        sueltas = sorted(x[1] for x in miembros if x[0] == 'O')
+        if not facts or not (cids or sueltas):
+            continue
+        if any(x in viejas for x in miembros):
+            continue
+        esperado, solo_ops, partes, sin_valor = 0.0, 0.0, [], False
+        for cid in cids:
+            os_ = ops_de.get(cid, [])
+            if os_:
+                v = sum(float(o.get('valor_venta') or 0) for o in os_)
+                solo_ops += v
+                partes.append('%s (%s) %s' % (cid, ', '.join(o['numero'] for o in os_), money(v)))
+            else:
+                c = cot_por_id.get(cid)
+                v = float((c or {}).get('valor_adjudicado') or 0)
+                partes.append('%s (sin OP, adjudicado) %s' % (cid, money(v)))
+            sin_valor = sin_valor or v <= 0
+            esperado += v
+        for num in sueltas:
+            v = sum(float(o.get('valor_venta') or 0) for o in ops_de.get(('O', num), []))
+            partes.append('%s %s' % (num, money(v)))
+            sin_valor = sin_valor or v <= 0
+            esperado += v
+            solo_ops += v
+        if sin_valor:                           # sin valor contra qué comparar: no se inventa una diferencia
+            continue
+        facturado = sum(float(fila[n].get('monto_antes_iva') or 0) for n in facts)
+        dif = facturado - esperado
+        if abs(dif) <= CUADRE_TOLERANCIA:
+            continue
+        # Una OP puede traer adentro otra cotización que no tiene OP propia (caso SKF: la OP-0172 lleva
+        # LM2380 + LM2370): si lo facturado cuadra con las OP solas, está bien.
+        if solo_ops > 0 and abs(facturado - solo_ops) <= CUADRE_TOLERANCIA:
+            continue
+        cli = corto(fila[facts[0]].get('cliente_nombre'), 28)
+        nota = ''.join(' · la %s no tiene cotización en Cartera (unida por la O.C. %s)' % (n, heredada[n]) for n in facts if n in heredada)
+        H.append(('cuadre|%s|%s|%d|%d' % ('+'.join(facts), '+'.join(cids + sueltas), round(facturado), round(esperado)),
+                  'Lo facturado no cuadra con el valor de la orden',
+                  '%s · factura(s) %s = %s antes de IVA · %s%s · %s %s%s'
+                  % (cli, ' + '.join('%s (%s)' % (n, money(fila[n].get('monto_antes_iva'))) for n in facts), money(facturado),
+                     ' + '.join(partes), (' = %s' % money(esperado)) if len(partes) > 1 else '',
+                     'se facturó de MÁS' if dif > 0 else 'FALTA por facturar', money(abs(dif)), nota),
+                  'Si falta: facturar el saldo o anotar la factura que falta. Si sobra o el valor de la OP está mal, corregirlo (cotización, OP o Cartera).'))
     return H
 
 
