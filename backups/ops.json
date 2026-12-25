@@ -13092,60 +13092,6 @@
   "fecha_comprometida": "2026-12-25"
  },
  {
-  "id": 271,
-  "numero": "OP-2026-0279",
-  "cotizacion_id": "LM2516",
-  "oc_cliente": "ODC-6037",
-  "oc_archivo": null,
-  "cliente": "SAR ENERGY",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 1719990,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-21T16:27:48.965845+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-21T18:35:02.67318+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-23"
- },
- {
   "id": 265,
   "numero": "OP-2026-0273",
   "cotizacion_id": "LM2359-1",
@@ -13360,6 +13306,60 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-16"
+ },
+ {
+  "id": 271,
+  "numero": "OP-2026-0279",
+  "cotizacion_id": "LM2516",
+  "oc_cliente": "ODC-6037",
+  "oc_archivo": null,
+  "cliente": "SAR ENERGY",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-25T01:53:50.956+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 1719990,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-21T16:27:48.965845+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-25T01:54:17.786129+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-23"
  },
  {
   "id": 254,
