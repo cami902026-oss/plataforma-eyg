@@ -26320,6 +26320,22 @@
   "at": "2026-12-23T21:41:30.95961+00:00"
  },
  {
+  "id": 3444,
+  "op_id": 277,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T21:40:39.089638+00:00"
+ },
+ {
+  "id": 3445,
+  "op_id": 277,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T21:40:58.011316+00:00"
+ },
+ {
   "id": 3373,
   "op_id": 278,
   "evento": "origen_desde_plan",
@@ -26526,5 +26542,477 @@
   "detalle": "Desde la cotización LM2621-1 · 1 ítems · segunda orden: 30 válvulas cheque 2 x 800 adicionales a las 10 de la OP-2026-0258 (factura 809)",
   "usuario": "andrea",
   "at": "2026-12-28T16:33:07.700531+00:00"
+ },
+ {
+  "id": 3399,
+  "op_id": 282,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0290 · 1 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-28T17:13:32.972166+00:00"
+ },
+ {
+  "id": 3400,
+  "op_id": 282,
+  "evento": "a_compras",
+  "detalle": "1 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T17:20:22.941952+00:00"
+ },
+ {
+  "id": 3401,
+  "op_id": 282,
+  "evento": "enviada_aprobacion",
+  "detalle": "1 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T17:20:28.677601+00:00"
+ },
+ {
+  "id": 3402,
+  "op_id": 282,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-28T17:20:41.335392+00:00"
+ },
+ {
+  "id": 3403,
+  "op_id": 271,
+  "evento": "certificado",
+  "detalle": "CONECTOR RECTO 3/8\" NPT X 3/8\" OD SS 316",
+  "usuario": "andrea",
+  "at": "2026-12-28T17:47:14.556011+00:00"
+ },
+ {
+  "id": 3404,
+  "op_id": 271,
+  "evento": "enviada",
+  "detalle": "Camión E&G · Nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-28T17:47:32.859515+00:00"
+ },
+ {
+  "id": 3405,
+  "op_id": 274,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T17:49:04.821831+00:00"
+ },
+ {
+  "id": 3406,
+  "op_id": 274,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T17:50:57.791985+00:00"
+ },
+ {
+  "id": 3407,
+  "op_id": 274,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26499 (hecha aparte) · 9 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-28T17:51:15.460131+00:00"
+ },
+ {
+  "id": 3408,
+  "op_id": 274,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-28T17:53:57.203895+00:00"
+ },
+ {
+  "id": 3409,
+  "op_id": 279,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T18:00:50.639242+00:00"
+ },
+ {
+  "id": 3410,
+  "op_id": 279,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T18:01:11.204283+00:00"
+ },
+ {
+  "id": 3411,
+  "op_id": 279,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26503 (hecha aparte) · 1 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-28T18:01:45.500674+00:00"
+ },
+ {
+  "id": 3412,
+  "op_id": 279,
+  "evento": "enviada",
+  "detalle": "Transportadora · yesid",
+  "usuario": "andrea",
+  "at": "2026-12-28T18:30:13.43801+00:00"
+ },
+ {
+  "id": 3413,
+  "op_id": 278,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:26:18.601377+00:00"
+ },
+ {
+  "id": 3414,
+  "op_id": 278,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T20:26:44.624182+00:00"
+ },
+ {
+  "id": 3415,
+  "op_id": 278,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26500 (hecha aparte) · 1 ítem(s) despachados · descontados del inventario: 1700002 (2)",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:27:17.210646+00:00"
+ },
+ {
+  "id": 3416,
+  "op_id": 278,
+  "evento": "enviada",
+  "detalle": "El cliente lo recoge · b0dega",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:27:48.675553+00:00"
+ },
+ {
+  "id": 3417,
+  "op_id": 282,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:28:41.315234+00:00"
+ },
+ {
+  "id": 3418,
+  "op_id": 282,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T20:29:02.527253+00:00"
+ },
+ {
+  "id": 3419,
+  "op_id": 282,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26505 (hecha aparte) · 1 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:29:26.293798+00:00"
+ },
+ {
+  "id": 3420,
+  "op_id": 229,
+  "evento": "a_compras",
+  "detalle": "30 ítems",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:32:53.708028+00:00"
+ },
+ {
+  "id": 3421,
+  "op_id": 229,
+  "evento": "aviso_compras",
+  "detalle": "en_compras",
+  "usuario": "sistema",
+  "at": "2026-12-28T20:33:12.913984+00:00"
+ },
+ {
+  "id": 3422,
+  "op_id": 229,
+  "evento": "enviada_aprobacion",
+  "detalle": "30 ítems",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:33:21.152371+00:00"
+ },
+ {
+  "id": 3423,
+  "op_id": 229,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:33:39.049162+00:00"
+ },
+ {
+  "id": 3424,
+  "op_id": 229,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:33:40.538493+00:00"
+ },
+ {
+  "id": 3425,
+  "op_id": 229,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T20:33:53.533322+00:00"
+ },
+ {
+  "id": 3426,
+  "op_id": 229,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26454 (hecha aparte) · 30 ítem(s) despachados · descontados del inventario: 15000142 (6), 90000002 (18)",
+  "usuario": "andrea",
+  "at": "2026-12-28T20:46:46.834646+00:00"
+ },
+ {
+  "id": 3427,
+  "op_id": 283,
+  "evento": "creada",
+  "detalle": "Desde la cotización LM2698 · 1 ítems (solo lo adjudicado)",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:00:55.924353+00:00"
+ },
+ {
+  "id": 3428,
+  "op_id": 283,
+  "evento": "plan_generado",
+  "detalle": "CC-OP-2026-0291 · 1 líneas (0 de bodega)",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:01:02.219084+00:00"
+ },
+ {
+  "id": 3429,
+  "op_id": 281,
+  "evento": "a_compras",
+  "detalle": "8 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:24:45.047087+00:00"
+ },
+ {
+  "id": 3430,
+  "op_id": 281,
+  "evento": "enviada_aprobacion",
+  "detalle": "8 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:24:52.529786+00:00"
+ },
+ {
+  "id": 3431,
+  "op_id": 281,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-28T21:25:05.825519+00:00"
+ },
+ {
+  "id": 3432,
+  "op_id": 275,
+  "evento": "a_compras",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:34:37.519546+00:00"
+ },
+ {
+  "id": 3433,
+  "op_id": 275,
+  "evento": "a_compras",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:34:37.965522+00:00"
+ },
+ {
+  "id": 3434,
+  "op_id": 275,
+  "evento": "enviada_aprobacion",
+  "detalle": "2 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:34:41.609156+00:00"
+ },
+ {
+  "id": 3435,
+  "op_id": 275,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-28T21:34:56.978092+00:00"
+ },
+ {
+  "id": 3436,
+  "op_id": 276,
+  "evento": "descartada",
+  "detalle": "Descartada sin haber arrancado",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:36:10.41506+00:00"
+ },
+ {
+  "id": 3437,
+  "op_id": 281,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T21:38:45.481097+00:00"
+ },
+ {
+  "id": 3438,
+  "op_id": 281,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T21:39:05.492768+00:00"
+ },
+ {
+  "id": 3439,
+  "op_id": 277,
+  "evento": "a_compras",
+  "detalle": "18 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:39:09.844136+00:00"
+ },
+ {
+  "id": 3440,
+  "op_id": 277,
+  "evento": "enviada_aprobacion",
+  "detalle": "18 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T21:39:15.296689+00:00"
+ },
+ {
+  "id": 3441,
+  "op_id": 277,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-28T21:39:26.025006+00:00"
+ },
+ {
+  "id": 3442,
+  "op_id": 281,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26504 (hecha aparte) · 8 ítem(s) despachados · descontados del inventario: IMP-930620 (2), 15000142 (2), 90000010 (4), 15000141 (2), 19000182 (1)",
+  "usuario": "andrea",
+  "at": "2026-12-28T21:39:50.702976+00:00"
+ },
+ {
+  "id": 3443,
+  "op_id": 281,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-28T21:40:25.162699+00:00"
+ },
+ {
+  "id": 3446,
+  "op_id": 277,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26501 (hecha aparte) · 17 ítem(s) despachados · 2 línea(s) sin emparejar · descontados del inventario: IMP-220103 (6), 19000174 (4), 19000182 (3)",
+  "usuario": "andrea",
+  "at": "2026-12-28T21:44:27.075204+00:00"
+ },
+ {
+  "id": 3447,
+  "op_id": 269,
+  "evento": "a_compras",
+  "detalle": "14 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T22:03:36.603059+00:00"
+ },
+ {
+  "id": 3448,
+  "op_id": 269,
+  "evento": "enviada_aprobacion",
+  "detalle": "14 ítems",
+  "usuario": "alexandra",
+  "at": "2026-12-28T22:03:40.233555+00:00"
+ },
+ {
+  "id": 3449,
+  "op_id": 269,
+  "evento": "aviso_enviado",
+  "detalle": "pendiente_aprobacion",
+  "usuario": "sistema",
+  "at": "2026-12-28T22:04:16.115202+00:00"
+ },
+ {
+  "id": 3450,
+  "op_id": 277,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:05:15.563101+00:00"
+ },
+ {
+  "id": 3451,
+  "op_id": 275,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:06:02.7591+00:00"
+ },
+ {
+  "id": 3452,
+  "op_id": 275,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T22:06:23.829431+00:00"
+ },
+ {
+  "id": 3453,
+  "op_id": 275,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26498 (hecha aparte) · 2 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:06:33.685803+00:00"
+ },
+ {
+  "id": 3454,
+  "op_id": 269,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:09:39.890469+00:00"
+ },
+ {
+  "id": 3455,
+  "op_id": 269,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-28T22:10:00.393233+00:00"
+ },
+ {
+  "id": 3456,
+  "op_id": 250,
+  "evento": "inventario_corregido",
+  "detalle": "Renglón 5 (codo S40 2\", 200 und = 50 de bodega + 150 de compra): al ligar la 26472 se movieron 200 en cada línea. Corregido por datos: 19000122 de -150 a 0 (salieron 50), compra OP-46262670-5 en 150, despachado 50 y 150. Kardex CORR-26472 [CORR-26472-20261228]",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:10:57.903381+00:00"
+ },
+ {
+  "id": 3457,
+  "op_id": 277,
+  "evento": "inventario_corregido",
+  "detalle": "Renglón 11 (reducción excéntrica 8\"x5\" S40, 1 und): salió en la remisión 26501 como línea 18 escrita a mano (colada 421) y no emparejó al ligar. Completado por datos: ficha OP-28120285-11, entrada y salida en kardex, renglón despachado; la OP pasa a despachada [OP0285-R11-20261228]",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:11:36.919963+00:00"
+ },
+ {
+  "id": 3458,
+  "op_id": 269,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26492 (hecha aparte) · 14 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-28T22:12:25.573601+00:00"
+ },
+ {
+  "id": 3459,
+  "op_id": 283,
+  "evento": "descartada",
+  "detalle": "Descartada sin haber arrancado",
+  "usuario": "alexandra",
+  "at": "2026-12-29T14:35:19.142361+00:00"
  }
 ]
