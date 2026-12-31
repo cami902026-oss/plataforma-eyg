@@ -2862,6 +2862,60 @@
   "fecha_comprometida": "2026-09-06"
  },
  {
+  "id": 280,
+  "numero": "OP-2026-0288",
+  "cotizacion_id": "LM2673",
+  "oc_cliente": null,
+  "oc_archivo": null,
+  "cliente": "SDV ENERGIA E INFRAESTRUCTURA S.L",
+  "estado": "borrador",
+  "aprobada_por": null,
+  "aprobada_at": null,
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 138746799,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": null,
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-28T14:28:34.893139+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T15:36:25.954468+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-31"
+ },
+ {
   "id": 65,
   "numero": "OP-2026-0065",
   "cotizacion_id": "LM2118-1",
@@ -3292,6 +3346,60 @@
   "envio_medio": "CAMION_EG",
   "envio_detalle": "ENERGY",
   "fecha_comprometida": "2026-09-18"
+ },
+ {
+  "id": 267,
+  "numero": "OP-2026-0275",
+  "cotizacion_id": "LM2657",
+  "oc_cliente": "COM-000394",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T22:13:30.308+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 2161613,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-17T22:04:29.653485+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T21:13:28.213655+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-29T15:52:33.24+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "TRANSPORTADORA",
+  "envio_detalle": "servientrega",
+  "fecha_comprometida": "2026-12-19"
  },
  {
   "id": 81,
@@ -8270,60 +8378,6 @@
   "fecha_comprometida": "2026-12-10"
  },
  {
-  "id": 267,
-  "numero": "OP-2026-0275",
-  "cotizacion_id": "LM2657",
-  "oc_cliente": "COM-000394",
-  "oc_archivo": null,
-  "cliente": "ANDES OPERATING",
-  "estado": "aprobada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-12-17T22:13:30.308+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 2161613,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-17T22:04:29.653485+00:00",
-  "updated_by": "Andrea",
-  "updated_at": "2026-12-29T15:52:35.826606+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": "2026-12-29T15:52:33.24+00:00",
-  "enviada_por": "Andrea",
-  "envio_medio": "TRANSPORTADORA",
-  "envio_detalle": "servientrega",
-  "fecha_comprometida": "2026-12-19"
- },
- {
   "id": 243,
   "numero": "OP-2026-0249",
   "cotizacion_id": "LM2595",
@@ -11708,6 +11762,60 @@
   "fecha_comprometida": "2026-12-13"
  },
  {
+  "id": 237,
+  "numero": "OP-2026-0243",
+  "cotizacion_id": "LM2531-1",
+  "oc_cliente": "LM2531-1",
+  "oc_archivo": null,
+  "cliente": "MAGNEX",
+  "estado": "en_ejecucion",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-04T15:50:57.882+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 25300000,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-04T15:29:55.870563+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T21:13:56.634428+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": null,
+  "enviada_por": null,
+  "envio_medio": null,
+  "envio_detalle": null,
+  "fecha_comprometida": "2026-12-06"
+ },
+ {
   "id": 235,
   "numero": "OP-2026-0241",
   "cotizacion_id": "LM2532",
@@ -12110,114 +12218,6 @@
   "envio_medio": "CAMION_EG",
   "envio_detalle": "energy",
   "fecha_comprometida": "2026-11-26"
- },
- {
-  "id": 280,
-  "numero": "OP-2026-0288",
-  "cotizacion_id": "LM2673",
-  "oc_cliente": null,
-  "oc_archivo": null,
-  "cliente": "SDV ENERGIA E INFRAESTRUCTURA S.L",
-  "estado": "borrador",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 136504209,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": null,
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-28T14:28:34.893139+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-28T14:28:43.157152+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-31"
- },
- {
-  "id": 237,
-  "numero": "OP-2026-0243",
-  "cotizacion_id": "LM2531-1",
-  "oc_cliente": "LM2531-1",
-  "oc_archivo": null,
-  "cliente": "MAGNEX",
-  "estado": "despachada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-12-04T15:50:57.882+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 25300000,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-04T15:29:55.870563+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-04T15:53:15.902538+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-06"
  },
  {
   "id": 236,
@@ -12666,7 +12666,7 @@
   "oc_cliente": "OC-5673",
   "oc_archivo": null,
   "cliente": "New Granada Energy Corporation Sucursal Colombiana (NGEC-SC)",
-  "estado": "en_ejecucion",
+  "estado": "despachada",
   "aprobada_por": "andrea",
   "aprobada_at": "2026-12-17T19:11:00.619+00:00",
   "devuelta_por": null,
@@ -12703,14 +12703,14 @@
   "deleted": false,
   "created_by": "alexandra",
   "created_at": "2026-12-12T00:21:20.721137+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-17T21:28:39.03339+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T21:12:30.628889+00:00",
   "extra": null,
   "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
+  "enviada_at": "2026-12-30T20:58:47.018+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicolas",
   "fecha_comprometida": "2026-12-14"
  },
  {
@@ -12876,6 +12876,60 @@
   "fecha_comprometida": "2026-12-14"
  },
  {
+  "id": 260,
+  "numero": "OP-2026-0268",
+  "cotizacion_id": "LM2579",
+  "oc_cliente": "OC-933-26",
+  "oc_archivo": null,
+  "cliente": "PGS",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-17T19:37:01.223+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 29764724,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-14T22:28:15.308319+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T20:58:29.404278+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-30T20:57:53.85+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicolas",
+  "fecha_comprometida": "2026-12-28"
+ },
+ {
   "id": 242,
   "numero": "OP-2026-0248",
   "cotizacion_id": "LM2589",
@@ -12928,6 +12982,60 @@
   "envio_medio": null,
   "envio_detalle": null,
   "fecha_comprometida": "2026-12-11"
+ },
+ {
+  "id": 269,
+  "numero": "OP-2026-0277",
+  "cotizacion_id": "LM2582-1",
+  "oc_cliente": "ODC 5920",
+  "oc_archivo": null,
+  "cliente": "SAR ENERGY",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-28T22:09:45.31+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 2301609,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-18T18:31:28.380698+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T21:12:09.393217+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-30T20:59:03.583+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicolas",
+  "fecha_comprometida": "2026-12-21"
  },
  {
   "id": 265,
@@ -13308,60 +13416,6 @@
   "fecha_comprometida": "2026-12-25"
  },
  {
-  "id": 260,
-  "numero": "OP-2026-0268",
-  "cotizacion_id": "LM2579",
-  "oc_cliente": "OC-933-26",
-  "oc_archivo": null,
-  "cliente": "PGS",
-  "estado": "aprobada",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-12-17T19:37:01.223+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 29764724,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-14T22:28:15.308319+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-17T19:37:03.234268+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-28"
- },
- {
   "id": 257,
   "numero": "OP-2026-0265",
   "cotizacion_id": "LM2650",
@@ -13578,60 +13632,6 @@
   "fecha_comprometida": "2026-12-25"
  },
  {
-  "id": 269,
-  "numero": "OP-2026-0277",
-  "cotizacion_id": "LM2582-1",
-  "oc_cliente": "ODC 5920",
-  "oc_archivo": null,
-  "cliente": "SAR ENERGY",
-  "estado": "en_ejecucion",
-  "aprobada_por": "andrea",
-  "aprobada_at": "2026-12-28T22:09:45.31+00:00",
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 2301609,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-18T18:31:28.380698+00:00",
-  "updated_by": "andrea",
-  "updated_at": "2026-12-28T22:12:26.953465+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-21"
- },
- {
   "id": 206,
   "numero": "OP-2026-0212",
   "cotizacion_id": "LM2343",
@@ -13758,22 +13758,22 @@
   "fecha_comprometida": "2026-12-17"
  },
  {
-  "id": 285,
-  "numero": "OP-2026-0293",
-  "cotizacion_id": "LM2711",
-  "oc_cliente": "LM2711",
+  "id": 284,
+  "numero": "OP-2026-0292",
+  "cotizacion_id": "LM2712",
+  "oc_cliente": "LM2712",
   "oc_archivo": null,
-  "cliente": "ANDES OPERATING",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
+  "cliente": "METAL INGENIERIA",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-30T20:47:56.526+00:00",
   "devuelta_por": null,
   "devuelta_at": null,
   "nota_devolucion": null,
   "requiere_certificados": true,
   "cerrada_at": null,
   "cerrada_por": null,
-  "valor_venta": 553845,
+  "valor_venta": 95000,
   "costo_compras": null,
   "stages": [
    {
@@ -13800,16 +13800,16 @@
   "observaciones": "",
   "deleted": false,
   "created_by": "alexandra",
-  "created_at": "2026-12-29T18:10:33.253266+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-29T18:15:38.106711+00:00",
+  "created_at": "2026-12-29T17:44:28.280311+00:00",
+  "updated_by": "andrea",
+  "updated_at": "2026-12-30T20:48:25.745633+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,
   "enviada_por": null,
   "envio_medio": null,
   "envio_detalle": null,
-  "fecha_comprometida": "2027-01-03"
+  "fecha_comprometida": "2026-12-31"
  },
  {
   "id": 270,
@@ -13864,6 +13864,60 @@
   "envio_medio": "CAMION_EG",
   "envio_detalle": "nicolas",
   "fecha_comprometida": "2026-12-21"
+ },
+ {
+  "id": 285,
+  "numero": "OP-2026-0293",
+  "cotizacion_id": "LM2711",
+  "oc_cliente": "LM2711",
+  "oc_archivo": null,
+  "cliente": "ANDES OPERATING",
+  "estado": "despachada",
+  "aprobada_por": "andrea",
+  "aprobada_at": "2026-12-30T20:46:44.526+00:00",
+  "devuelta_por": null,
+  "devuelta_at": null,
+  "nota_devolucion": null,
+  "requiere_certificados": true,
+  "cerrada_at": null,
+  "cerrada_por": null,
+  "valor_venta": 553845,
+  "costo_compras": null,
+  "stages": [
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   },
+   {
+    "f": "",
+    "n": "",
+    "s": "pending"
+   }
+  ],
+  "observaciones": "",
+  "deleted": false,
+  "created_by": "alexandra",
+  "created_at": "2026-12-29T18:10:33.253266+00:00",
+  "updated_by": "Andrea",
+  "updated_at": "2026-12-30T21:02:13.971683+00:00",
+  "extra": null,
+  "factura": null,
+  "enviada_at": "2026-12-30T21:02:12.546+00:00",
+  "enviada_por": "Andrea",
+  "envio_medio": "CAMION_EG",
+  "envio_detalle": "nicolaas",
+  "fecha_comprometida": "2027-01-03"
  },
  {
   "id": 258,
@@ -14397,60 +14451,6 @@
   "created_at": "2026-12-28T21:00:50.971063+00:00",
   "updated_by": "alexandra",
   "updated_at": "2026-12-29T14:35:17.476895+00:00",
-  "extra": null,
-  "factura": null,
-  "enviada_at": null,
-  "enviada_por": null,
-  "envio_medio": null,
-  "envio_detalle": null,
-  "fecha_comprometida": "2026-12-31"
- },
- {
-  "id": 284,
-  "numero": "OP-2026-0292",
-  "cotizacion_id": "LM2712",
-  "oc_cliente": "LM2712",
-  "oc_archivo": null,
-  "cliente": "METAL INGENIERIA",
-  "estado": "pendiente_aprobacion",
-  "aprobada_por": null,
-  "aprobada_at": null,
-  "devuelta_por": null,
-  "devuelta_at": null,
-  "nota_devolucion": null,
-  "requiere_certificados": true,
-  "cerrada_at": null,
-  "cerrada_por": null,
-  "valor_venta": 95000,
-  "costo_compras": null,
-  "stages": [
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   },
-   {
-    "f": "",
-    "n": "",
-    "s": "pending"
-   }
-  ],
-  "observaciones": "",
-  "deleted": false,
-  "created_by": "alexandra",
-  "created_at": "2026-12-29T17:44:28.280311+00:00",
-  "updated_by": "alexandra",
-  "updated_at": "2026-12-29T17:54:15.71901+00:00",
   "extra": null,
   "factura": null,
   "enviada_at": null,

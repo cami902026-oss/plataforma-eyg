@@ -27110,5 +27110,157 @@
   "detalle": "pendiente_aprobacion",
   "usuario": "sistema",
   "at": "2026-12-29T18:15:54.296503+00:00"
+ },
+ {
+  "id": 3472,
+  "op_id": 280,
+  "evento": "plan_completado",
+  "detalle": "Adjudicación de LM2673 ampliada a 37 ítems: se agregan a la OP y al plan CC-OP-2026-0288 las líneas 36 (disco de corte 4-1/2\" x 1/8\", 250) y 37 (disco grata circular 7\", 6). Valor de venta 136.504.209 → 138.746.799",
+  "usuario": "andrea",
+  "at": "2026-12-30T15:36:28.522135+00:00"
+ },
+ {
+  "id": 3473,
+  "op_id": 285,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:46:48.89855+00:00"
+ },
+ {
+  "id": 3474,
+  "op_id": 285,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-30T20:47:10.044294+00:00"
+ },
+ {
+  "id": 3475,
+  "op_id": 285,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26507 (hecha aparte) · 1 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:47:33.592975+00:00"
+ },
+ {
+  "id": 3476,
+  "op_id": 284,
+  "evento": "aprobada",
+  "detalle": "Aprobada completa",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:47:59.594262+00:00"
+ },
+ {
+  "id": 3477,
+  "op_id": 284,
+  "evento": "aviso_aprobada",
+  "detalle": "aprobada",
+  "usuario": "sistema",
+  "at": "2026-12-30T20:48:19.69441+00:00"
+ },
+ {
+  "id": 3478,
+  "op_id": 284,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26506 (hecha aparte) · 1 ítem(s) despachados · descontados del inventario: 19000182 (1)",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:48:23.996747+00:00"
+ },
+ {
+  "id": 3479,
+  "op_id": 260,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:57:58.061325+00:00"
+ },
+ {
+  "id": 3480,
+  "op_id": 260,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26497 (hecha aparte) · 1 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:58:27.830097+00:00"
+ },
+ {
+  "id": 3481,
+  "op_id": 253,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:58:49.997701+00:00"
+ },
+ {
+  "id": 3482,
+  "op_id": 269,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolas",
+  "usuario": "andrea",
+  "at": "2026-12-30T20:59:06.573+00:00"
+ },
+ {
+  "id": 3483,
+  "op_id": 285,
+  "evento": "enviada",
+  "detalle": "Camión E&G · nicolaas",
+  "usuario": "andrea",
+  "at": "2026-12-30T21:02:15.849351+00:00"
+ },
+ {
+  "id": 3484,
+  "op_id": 269,
+  "evento": "correccion",
+  "detalle": "Tubería sin costura 1\" SCH 40: salieron los 15 m con la remisión 26492 (decía 12). Remisión corregida a 15 m y sin renglones repetidos. OP despachada completa, pendiente de facturar.",
+  "usuario": "andrea",
+  "at": "2026-12-30T21:12:12.663941+00:00"
+ },
+ {
+  "id": 3485,
+  "op_id": 253,
+  "evento": "correccion",
+  "detalle": "Tubería 3\" SCH 40 x72 m (1700005) y tee 6\" x2 (19000141) salieron de bodega con la remisión 26487 del 17-dic; ya estaban descontadas del inventario desde el 22-dic. OP despachada completa, pendiente de facturar.",
+  "usuario": "andrea",
+  "at": "2026-12-30T21:12:32.937647+00:00"
+ },
+ {
+  "id": 3486,
+  "op_id": 267,
+  "evento": "remision_ligada",
+  "detalle": "Remisión 26491 (hecha aparte) · 4 ítem(s) despachados",
+  "usuario": "andrea",
+  "at": "2026-12-30T21:13:30.482925+00:00"
+ },
+ {
+  "id": 3487,
+  "op_id": 237,
+  "evento": "correccion",
+  "detalle": "La OP NO se ha despachado: el material (1 codo 12\", 24 m de tubería 12\" y 2 semicodos 12\") está recibido en bodega. Se devuelve el stock y la OP queda en ejecución, pendiente de despacho. La remisión 26459 no se modificó.",
+  "usuario": "andrea",
+  "at": "2026-12-30T21:13:58.525729+00:00"
+ },
+ {
+  "id": 3488,
+  "op_id": 253,
+  "evento": "correccion",
+  "detalle": "La remisión válida de esta OP es la 26487 (lleva los 5 ítems). Los codos y las válvulas, que figuraban con la 26490, pasan a la 26487 en la OP y en el kardex. La 26490 queda desligada: repite 3 de esos ítems.",
+  "usuario": "andrea",
+  "at": "2026-12-30T21:18:00.185064+00:00"
+ },
+ {
+  "id": 3489,
+  "op_id": 280,
+  "evento": "correccion",
+  "detalle": "Remisión 26508 pasa a ENTREGA 1 PARCIAL (21 renglones; disco tronzadora 56 de 200 y disco de corte 4-1/2\" x 1/8\" 96 de 250). Se crea la 26508-1, entrega 2 definitiva, sin fecha, con lo que falta (18 renglones). Las dos quedan amarradas a esta OP.",
+  "usuario": "andrea",
+  "at": "2026-12-30T23:31:05.43386+00:00"
+ },
+ {
+  "id": 3490,
+  "op_id": 280,
+  "evento": "correccion",
+  "detalle": "El rodillo felpa 3\" (x6) no va en la 26508: pasa a la 26508-1. Quedan 20 renglones en la 26508 y 19 en la 26508-1.",
+  "usuario": "andrea",
+  "at": "2026-12-30T23:40:38.435114+00:00"
  }
 ]
